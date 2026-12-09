@@ -1,0 +1,62 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const ShellServerToolType = {
+  Shell: "shell",
+} as const;
+export type ShellServerToolType = ClosedEnum<typeof ShellServerToolType>;
+
+/**
+ * Shell tool configuration
+ */
+export type ShellServerTool = {
+  type: ShellServerToolType;
+};
+
+/** @internal */
+export const ShellServerToolType$inboundSchema: z.ZodEnum<
+  typeof ShellServerToolType
+> = z.enum(ShellServerToolType);
+/** @internal */
+export const ShellServerToolType$outboundSchema: z.ZodEnum<
+  typeof ShellServerToolType
+> = ShellServerToolType$inboundSchema;
+
+/** @internal */
+export const ShellServerTool$inboundSchema: z.ZodType<
+  ShellServerTool,
+  unknown
+> = z.object({
+  type: ShellServerToolType$inboundSchema,
+});
+/** @internal */
+export type ShellServerTool$Outbound = {
+  type: string;
+};
+
+/** @internal */
+export const ShellServerTool$outboundSchema: z.ZodType<
+  ShellServerTool$Outbound,
+  ShellServerTool
+> = z.object({
+  type: ShellServerToolType$outboundSchema,
+});
+
+export function shellServerToolToJSON(
+  shellServerTool: ShellServerTool,
+): string {
+  return JSON.stringify(ShellServerTool$outboundSchema.parse(shellServerTool));
+}
+export function shellServerToolFromJSON(
+  jsonString: string,
+): SafeParseResult<ShellServerTool, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ShellServerTool$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ShellServerTool"),
+  );
+}

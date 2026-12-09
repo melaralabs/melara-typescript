@@ -1,0 +1,34 @@
+import * as z from "zod/v4";
+import { en } from "../locales/en.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Error data for RequestTimeoutResponse
+ */
+export type RequestTimeoutResponseErrorData = {
+  code: number | string;
+  message: string;
+  metadata?: { [k: string]: any } | null | undefined;
+};
+
+/** @internal */
+export const RequestTimeoutResponseErrorData$inboundSchema: z.ZodType<
+  RequestTimeoutResponseErrorData,
+  unknown
+> = z.object({
+  code: z.union([z.int(), z.string()]),
+  message: z.string().default(en.apiError),
+  metadata: z.nullable(z.record(z.string(), z.any())).optional(),
+});
+
+export function requestTimeoutResponseErrorDataFromJSON(
+  jsonString: string,
+): SafeParseResult<RequestTimeoutResponseErrorData, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => RequestTimeoutResponseErrorData$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("RequestTimeoutResponseErrorData"),
+  );
+}

@@ -1,0 +1,342 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import {
+  collectExtraKeys as collectExtraKeys$,
+  safeParse,
+} from "../lib/schemas.js";
+import * as discriminatedUnionTypes from "../types/discriminatedUnion.js";
+import { discriminatedUnion } from "../types/discriminatedUnion.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  WebSearchSource,
+  WebSearchSource$inboundSchema,
+  WebSearchSource$Outbound,
+  WebSearchSource$outboundSchema,
+} from "./websearchsource.js";
+import {
+  WebSearchStatus,
+  WebSearchStatus$inboundSchema,
+  WebSearchStatus$outboundSchema,
+} from "./websearchstatus.js";
+
+export type OutputWebSearchCallItemActionFindInPage = {
+  pattern: string;
+  type: "find_in_page";
+  url: string;
+};
+
+export type OutputWebSearchCallItemActionOpenPage = {
+  type: "open_page";
+  url?: string | null | undefined;
+};
+
+export type OutputWebSearchCallItemActionSearch = {
+  queries?: Array<string> | undefined;
+  query: string;
+  sources?: Array<WebSearchSource> | undefined;
+  type: "search";
+};
+
+export type OutputWebSearchCallItemActionUnion =
+  | OutputWebSearchCallItemActionSearch
+  | OutputWebSearchCallItemActionOpenPage
+  | OutputWebSearchCallItemActionFindInPage
+  | discriminatedUnionTypes.Unknown<"type">;
+
+export const OutputWebSearchCallItemTypeWebSearchCall = {
+  WebSearchCall: "web_search_call",
+} as const;
+export type OutputWebSearchCallItemTypeWebSearchCall = ClosedEnum<
+  typeof OutputWebSearchCallItemTypeWebSearchCall
+>;
+
+export type OutputWebSearchCallItem = {
+  action?:
+    | OutputWebSearchCallItemActionSearch
+    | OutputWebSearchCallItemActionOpenPage
+    | OutputWebSearchCallItemActionFindInPage
+    | discriminatedUnionTypes.Unknown<"type">
+    | undefined;
+  id: string;
+  status: WebSearchStatus;
+  type: OutputWebSearchCallItemTypeWebSearchCall;
+  additionalProperties?: { [k: string]: any } | undefined;
+};
+
+/** @internal */
+export const OutputWebSearchCallItemActionFindInPage$inboundSchema: z.ZodType<
+  OutputWebSearchCallItemActionFindInPage,
+  unknown
+> = z.object({
+  pattern: z.string(),
+  type: z.literal("find_in_page"),
+  url: z.string(),
+});
+/** @internal */
+export type OutputWebSearchCallItemActionFindInPage$Outbound = {
+  pattern: string;
+  type: "find_in_page";
+  url: string;
+};
+
+/** @internal */
+export const OutputWebSearchCallItemActionFindInPage$outboundSchema: z.ZodType<
+  OutputWebSearchCallItemActionFindInPage$Outbound,
+  OutputWebSearchCallItemActionFindInPage
+> = z.object({
+  pattern: z.string(),
+  type: z.literal("find_in_page"),
+  url: z.string(),
+});
+
+export function outputWebSearchCallItemActionFindInPageToJSON(
+  outputWebSearchCallItemActionFindInPage:
+    OutputWebSearchCallItemActionFindInPage,
+): string {
+  return JSON.stringify(
+    OutputWebSearchCallItemActionFindInPage$outboundSchema.parse(
+      outputWebSearchCallItemActionFindInPage,
+    ),
+  );
+}
+export function outputWebSearchCallItemActionFindInPageFromJSON(
+  jsonString: string,
+): SafeParseResult<
+  OutputWebSearchCallItemActionFindInPage,
+  SDKValidationError
+> {
+  return safeParse(
+    jsonString,
+    (x) =>
+      OutputWebSearchCallItemActionFindInPage$inboundSchema.parse(
+        JSON.parse(x),
+      ),
+    en.parseModel("OutputWebSearchCallItemActionFindInPage"),
+  );
+}
+
+/** @internal */
+export const OutputWebSearchCallItemActionOpenPage$inboundSchema: z.ZodType<
+  OutputWebSearchCallItemActionOpenPage,
+  unknown
+> = z.object({
+  type: z.literal("open_page"),
+  url: z.nullable(z.string()).optional(),
+});
+/** @internal */
+export type OutputWebSearchCallItemActionOpenPage$Outbound = {
+  type: "open_page";
+  url?: string | null | undefined;
+};
+
+/** @internal */
+export const OutputWebSearchCallItemActionOpenPage$outboundSchema: z.ZodType<
+  OutputWebSearchCallItemActionOpenPage$Outbound,
+  OutputWebSearchCallItemActionOpenPage
+> = z.object({
+  type: z.literal("open_page"),
+  url: z.nullable(z.string()).optional(),
+});
+
+export function outputWebSearchCallItemActionOpenPageToJSON(
+  outputWebSearchCallItemActionOpenPage: OutputWebSearchCallItemActionOpenPage,
+): string {
+  return JSON.stringify(
+    OutputWebSearchCallItemActionOpenPage$outboundSchema.parse(
+      outputWebSearchCallItemActionOpenPage,
+    ),
+  );
+}
+export function outputWebSearchCallItemActionOpenPageFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputWebSearchCallItemActionOpenPage, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) =>
+      OutputWebSearchCallItemActionOpenPage$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputWebSearchCallItemActionOpenPage"),
+  );
+}
+
+/** @internal */
+export const OutputWebSearchCallItemActionSearch$inboundSchema: z.ZodType<
+  OutputWebSearchCallItemActionSearch,
+  unknown
+> = z.object({
+  queries: z.array(z.string()).optional(),
+  query: z.string(),
+  sources: z.array(WebSearchSource$inboundSchema).optional(),
+  type: z.literal("search"),
+});
+/** @internal */
+export type OutputWebSearchCallItemActionSearch$Outbound = {
+  queries?: Array<string> | undefined;
+  query: string;
+  sources?: Array<WebSearchSource$Outbound> | undefined;
+  type: "search";
+};
+
+/** @internal */
+export const OutputWebSearchCallItemActionSearch$outboundSchema: z.ZodType<
+  OutputWebSearchCallItemActionSearch$Outbound,
+  OutputWebSearchCallItemActionSearch
+> = z.object({
+  queries: z.array(z.string()).optional(),
+  query: z.string(),
+  sources: z.array(WebSearchSource$outboundSchema).optional(),
+  type: z.literal("search"),
+});
+
+export function outputWebSearchCallItemActionSearchToJSON(
+  outputWebSearchCallItemActionSearch: OutputWebSearchCallItemActionSearch,
+): string {
+  return JSON.stringify(
+    OutputWebSearchCallItemActionSearch$outboundSchema.parse(
+      outputWebSearchCallItemActionSearch,
+    ),
+  );
+}
+export function outputWebSearchCallItemActionSearchFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputWebSearchCallItemActionSearch, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) =>
+      OutputWebSearchCallItemActionSearch$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputWebSearchCallItemActionSearch"),
+  );
+}
+
+/** @internal */
+export const OutputWebSearchCallItemActionUnion$inboundSchema: z.ZodType<
+  OutputWebSearchCallItemActionUnion,
+  unknown
+> = discriminatedUnion("type", {
+  search: z.lazy(() => OutputWebSearchCallItemActionSearch$inboundSchema),
+  open_page: z.lazy(() => OutputWebSearchCallItemActionOpenPage$inboundSchema),
+  find_in_page: z.lazy(() =>
+    OutputWebSearchCallItemActionFindInPage$inboundSchema
+  ),
+});
+/** @internal */
+export type OutputWebSearchCallItemActionUnion$Outbound =
+  | OutputWebSearchCallItemActionSearch$Outbound
+  | OutputWebSearchCallItemActionOpenPage$Outbound
+  | OutputWebSearchCallItemActionFindInPage$Outbound;
+
+/** @internal */
+export const OutputWebSearchCallItemActionUnion$outboundSchema: z.ZodType<
+  OutputWebSearchCallItemActionUnion$Outbound,
+  OutputWebSearchCallItemActionUnion
+> = z.union([
+  z.lazy(() => OutputWebSearchCallItemActionSearch$outboundSchema),
+  z.lazy(() => OutputWebSearchCallItemActionOpenPage$outboundSchema),
+  z.lazy(() => OutputWebSearchCallItemActionFindInPage$outboundSchema),
+]);
+
+export function outputWebSearchCallItemActionUnionToJSON(
+  outputWebSearchCallItemActionUnion: OutputWebSearchCallItemActionUnion,
+): string {
+  return JSON.stringify(
+    OutputWebSearchCallItemActionUnion$outboundSchema.parse(
+      outputWebSearchCallItemActionUnion,
+    ),
+  );
+}
+export function outputWebSearchCallItemActionUnionFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputWebSearchCallItemActionUnion, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) =>
+      OutputWebSearchCallItemActionUnion$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputWebSearchCallItemActionUnion"),
+  );
+}
+
+/** @internal */
+export const OutputWebSearchCallItemTypeWebSearchCall$inboundSchema: z.ZodEnum<
+  typeof OutputWebSearchCallItemTypeWebSearchCall
+> = z.enum(OutputWebSearchCallItemTypeWebSearchCall);
+/** @internal */
+export const OutputWebSearchCallItemTypeWebSearchCall$outboundSchema: z.ZodEnum<
+  typeof OutputWebSearchCallItemTypeWebSearchCall
+> = OutputWebSearchCallItemTypeWebSearchCall$inboundSchema;
+
+/** @internal */
+export const OutputWebSearchCallItem$inboundSchema: z.ZodType<
+  OutputWebSearchCallItem,
+  unknown
+> = collectExtraKeys$(
+  z.object({
+    action: discriminatedUnion("type", {
+      search: z.lazy(() => OutputWebSearchCallItemActionSearch$inboundSchema),
+      open_page: z.lazy(() =>
+        OutputWebSearchCallItemActionOpenPage$inboundSchema
+      ),
+      find_in_page: z.lazy(() =>
+        OutputWebSearchCallItemActionFindInPage$inboundSchema
+      ),
+    }).optional(),
+    id: z.string(),
+    status: WebSearchStatus$inboundSchema,
+    type: OutputWebSearchCallItemTypeWebSearchCall$inboundSchema,
+  }).catchall(z.any()),
+  "additionalProperties",
+  true,
+);
+/** @internal */
+export type OutputWebSearchCallItem$Outbound = {
+  action?:
+    | OutputWebSearchCallItemActionSearch$Outbound
+    | OutputWebSearchCallItemActionOpenPage$Outbound
+    | OutputWebSearchCallItemActionFindInPage$Outbound
+    | undefined;
+  id: string;
+  status: string;
+  type: string;
+  [additionalProperties: string]: unknown;
+};
+
+/** @internal */
+export const OutputWebSearchCallItem$outboundSchema: z.ZodType<
+  OutputWebSearchCallItem$Outbound,
+  OutputWebSearchCallItem
+> = z.object({
+  action: z.union([
+    z.lazy(() => OutputWebSearchCallItemActionSearch$outboundSchema),
+    z.lazy(() => OutputWebSearchCallItemActionOpenPage$outboundSchema),
+    z.lazy(() => OutputWebSearchCallItemActionFindInPage$outboundSchema),
+  ]).optional(),
+  id: z.string(),
+  status: WebSearchStatus$outboundSchema,
+  type: OutputWebSearchCallItemTypeWebSearchCall$outboundSchema,
+  additionalProperties: z.record(z.string(), z.any()).optional(),
+}).transform((v) => {
+  return {
+    ...v.additionalProperties,
+    ...remap$(v, {
+      additionalProperties: null,
+    }),
+  };
+});
+
+export function outputWebSearchCallItemToJSON(
+  outputWebSearchCallItem: OutputWebSearchCallItem,
+): string {
+  return JSON.stringify(
+    OutputWebSearchCallItem$outboundSchema.parse(outputWebSearchCallItem),
+  );
+}
+export function outputWebSearchCallItemFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputWebSearchCallItem, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputWebSearchCallItem$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputWebSearchCallItem"),
+  );
+}

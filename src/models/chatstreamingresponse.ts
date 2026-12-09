@@ -1,0 +1,46 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  ChatStreamChunk,
+  ChatStreamChunk$inboundSchema,
+} from "./chatstreamchunk.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type ChatStreamingResponse = {
+  /**
+   * Streaming chat completion chunk
+   */
+  data: ChatStreamChunk;
+};
+
+/** @internal */
+export const ChatStreamingResponse$inboundSchema: z.ZodType<
+  ChatStreamingResponse,
+  unknown
+> = z.object({
+  data: z.unknown().transform((v, ctx) => {
+    if (typeof v !== "string") return v;
+    try {
+      return JSON.parse(v);
+    } catch (err) {
+      ctx.addIssue({
+        input: v,
+        code: "custom",
+        message: en.malformedJson(err),
+      });
+      return z.NEVER;
+    }
+  }).pipe(ChatStreamChunk$inboundSchema),
+});
+
+export function chatStreamingResponseFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatStreamingResponse, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatStreamingResponse$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatStreamingResponse"),
+  );
+}

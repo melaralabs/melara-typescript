@@ -1,0 +1,73 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import {
+  ChatContentItems,
+  ChatContentItems$Outbound,
+  ChatContentItems$outboundSchema,
+} from "./chatcontentitems.js";
+
+/**
+ * Tool response content
+ */
+export type ChatToolMessageContent = string | Array<ChatContentItems>;
+
+/**
+ * Tool response message
+ */
+export type ChatToolMessage = {
+  /**
+   * Tool response content
+   */
+  content: string | Array<ChatContentItems>;
+  role: "tool";
+  /**
+   * ID of the assistant message tool call this message responds to
+   */
+  toolCallId: string;
+};
+
+/** @internal */
+export type ChatToolMessageContent$Outbound =
+  | string
+  | Array<ChatContentItems$Outbound>;
+
+/** @internal */
+export const ChatToolMessageContent$outboundSchema: z.ZodType<
+  ChatToolMessageContent$Outbound,
+  ChatToolMessageContent
+> = z.union([z.string(), z.array(ChatContentItems$outboundSchema)]);
+
+export function chatToolMessageContentToJSON(
+  chatToolMessageContent: ChatToolMessageContent,
+): string {
+  return JSON.stringify(
+    ChatToolMessageContent$outboundSchema.parse(chatToolMessageContent),
+  );
+}
+
+/** @internal */
+export type ChatToolMessage$Outbound = {
+  content: string | Array<ChatContentItems$Outbound>;
+  role: "tool";
+  tool_call_id: string;
+};
+
+/** @internal */
+export const ChatToolMessage$outboundSchema: z.ZodType<
+  ChatToolMessage$Outbound,
+  ChatToolMessage
+> = z.object({
+  content: z.union([z.string(), z.array(ChatContentItems$outboundSchema)]),
+  role: z.literal("tool"),
+  toolCallId: z.string(),
+}).transform((v) => {
+  return remap$(v, {
+    toolCallId: "tool_call_id",
+  });
+});
+
+export function chatToolMessageToJSON(
+  chatToolMessage: ChatToolMessage,
+): string {
+  return JSON.stringify(ChatToolMessage$outboundSchema.parse(chatToolMessage));
+}

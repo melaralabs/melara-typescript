@@ -1,0 +1,22 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+/**
+ * Status of a shell call or its output.
+ */
+export const ShellCallStatus = {
+  InProgress: "in_progress",
+  Completed: "completed",
+  Incomplete: "incomplete",
+} as const;
+/**
+ * Status of a shell call or its output.
+ */
+export type ShellCallStatus = OpenEnum<typeof ShellCallStatus>;
+
+/** @internal */
+export const ShellCallStatus$inboundSchema: z.ZodType<
+  ShellCallStatus,
+  unknown
+> = openEnums.inboundSchema(ShellCallStatus);

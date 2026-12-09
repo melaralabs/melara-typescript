@@ -1,0 +1,118 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import {
+  collectExtraKeys as collectExtraKeys$,
+  safeParse,
+} from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  ToolCallStatus,
+  ToolCallStatus$inboundSchema,
+} from "./toolcallstatus.js";
+
+export type OpenAIResponseFunctionToolCallSubagentItem = {
+  type: string;
+  additionalProperties?: { [k: string]: any } | undefined;
+};
+
+export const OpenAIResponseFunctionToolCallType = {
+  FunctionCall: "function_call",
+} as const;
+export type OpenAIResponseFunctionToolCallType = ClosedEnum<
+  typeof OpenAIResponseFunctionToolCallType
+>;
+
+export type OpenAIResponseFunctionToolCall = {
+  arguments: string;
+  /**
+   * True when the model called a tool declared with `async: true` and may continue its turn before the output is returned. Return the result in a later request as a `function_call_output` with this `call_id`.
+   */
+  async?: boolean | undefined;
+  callId: string;
+  id?: string | undefined;
+  name: string;
+  /**
+   * Namespace qualifier for tools registered as part of a namespace tool group (e.g. an MCP server)
+   */
+  namespace?: string | undefined;
+  status?: ToolCallStatus | undefined;
+  /**
+   * Provider-specific metadata. Support depends on the selected model.
+   */
+  subagentId?: string | undefined;
+  /**
+   * Provider-specific metadata. Support depends on the selected model.
+   */
+  subagentItems?: Array<OpenAIResponseFunctionToolCallSubagentItem> | undefined;
+  type: OpenAIResponseFunctionToolCallType;
+};
+
+/** @internal */
+export const OpenAIResponseFunctionToolCallSubagentItem$inboundSchema:
+  z.ZodType<OpenAIResponseFunctionToolCallSubagentItem, unknown> =
+    collectExtraKeys$(
+      z.object({
+        type: z.string(),
+      }).catchall(z.any()),
+      "additionalProperties",
+      true,
+    );
+
+export function openAIResponseFunctionToolCallSubagentItemFromJSON(
+  jsonString: string,
+): SafeParseResult<
+  OpenAIResponseFunctionToolCallSubagentItem,
+  SDKValidationError
+> {
+  return safeParse(
+    jsonString,
+    (x) =>
+      OpenAIResponseFunctionToolCallSubagentItem$inboundSchema.parse(
+        JSON.parse(x),
+      ),
+    en.parseModel("OpenAIResponseFunctionToolCallSubagentItem"),
+  );
+}
+
+/** @internal */
+export const OpenAIResponseFunctionToolCallType$inboundSchema: z.ZodEnum<
+  typeof OpenAIResponseFunctionToolCallType
+> = z.enum(OpenAIResponseFunctionToolCallType);
+
+/** @internal */
+export const OpenAIResponseFunctionToolCall$inboundSchema: z.ZodType<
+  OpenAIResponseFunctionToolCall,
+  unknown
+> = z.object({
+  arguments: z.string(),
+  async: z.boolean().optional(),
+  call_id: z.string(),
+  id: z.string().optional(),
+  name: z.string(),
+  namespace: z.string().optional(),
+  status: ToolCallStatus$inboundSchema.optional(),
+  subagent_id: z.string().optional(),
+  subagent_items: z.array(
+    z.lazy(() => OpenAIResponseFunctionToolCallSubagentItem$inboundSchema),
+  ).optional(),
+  type: OpenAIResponseFunctionToolCallType$inboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    "call_id": "callId",
+    "subagent_id": "subagentId",
+    "subagent_items": "subagentItems",
+  });
+});
+
+export function openAIResponseFunctionToolCallFromJSON(
+  jsonString: string,
+): SafeParseResult<OpenAIResponseFunctionToolCall, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OpenAIResponseFunctionToolCall$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OpenAIResponseFunctionToolCall"),
+  );
+}

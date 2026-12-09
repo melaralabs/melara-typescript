@@ -1,0 +1,44 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import {
+  collectExtraKeys as collectExtraKeys$,
+  safeParse,
+} from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type RouterParams = {
+  qualityFloor?: number | undefined;
+  throughputFloor?: number | undefined;
+  versionGroup?: string | undefined;
+  additionalProperties?: { [k: string]: any } | undefined;
+};
+
+/** @internal */
+export const RouterParams$inboundSchema: z.ZodType<RouterParams, unknown> =
+  collectExtraKeys$(
+    z.object({
+      quality_floor: z.number().optional(),
+      throughput_floor: z.number().optional(),
+      version_group: z.string().optional(),
+    }).catchall(z.any()),
+    "additionalProperties",
+    true,
+  ).transform((v) => {
+    return remap$(v, {
+      "quality_floor": "qualityFloor",
+      "throughput_floor": "throughputFloor",
+      "version_group": "versionGroup",
+    });
+  });
+
+export function routerParamsFromJSON(
+  jsonString: string,
+): SafeParseResult<RouterParams, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => RouterParams$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("RouterParams"),
+  );
+}

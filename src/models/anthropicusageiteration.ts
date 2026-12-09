@@ -1,0 +1,48 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  AnthropicAdvisorMessageUsageIteration,
+  AnthropicAdvisorMessageUsageIteration$inboundSchema,
+} from "./anthropicadvisormessageusageiteration.js";
+import {
+  AnthropicCompactionUsageIteration,
+  AnthropicCompactionUsageIteration$inboundSchema,
+} from "./anthropiccompactionusageiteration.js";
+import {
+  AnthropicMessageUsageIteration,
+  AnthropicMessageUsageIteration$inboundSchema,
+} from "./anthropicmessageusageiteration.js";
+import {
+  AnthropicUnknownUsageIteration,
+  AnthropicUnknownUsageIteration$inboundSchema,
+} from "./anthropicunknownusageiteration.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type AnthropicUsageIteration =
+  | AnthropicAdvisorMessageUsageIteration
+  | AnthropicCompactionUsageIteration
+  | AnthropicMessageUsageIteration
+  | AnthropicUnknownUsageIteration;
+
+/** @internal */
+export const AnthropicUsageIteration$inboundSchema: z.ZodType<
+  AnthropicUsageIteration,
+  unknown
+> = z.union([
+  AnthropicAdvisorMessageUsageIteration$inboundSchema,
+  AnthropicCompactionUsageIteration$inboundSchema,
+  AnthropicMessageUsageIteration$inboundSchema,
+  AnthropicUnknownUsageIteration$inboundSchema,
+]);
+
+export function anthropicUsageIterationFromJSON(
+  jsonString: string,
+): SafeParseResult<AnthropicUsageIteration, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AnthropicUsageIteration$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AnthropicUsageIteration"),
+  );
+}

@@ -1,0 +1,49 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import { StreamLogprob, StreamLogprob$inboundSchema } from "./streamlogprob.js";
+
+/**
+ * Event emitted when a text delta is streamed
+ */
+export type TextDeltaEvent = {
+  contentIndex: number;
+  delta: string;
+  itemId: string;
+  logprobs?: Array<StreamLogprob> | null | undefined;
+  outputIndex: number;
+  sequenceNumber: number;
+  type: "response.output_text.delta";
+};
+
+/** @internal */
+export const TextDeltaEvent$inboundSchema: z.ZodType<TextDeltaEvent, unknown> =
+  z.object({
+    content_index: z.int(),
+    delta: z.string(),
+    item_id: z.string(),
+    logprobs: z.array(StreamLogprob$inboundSchema).nullish(),
+    output_index: z.int(),
+    sequence_number: z.int(),
+    type: z.literal("response.output_text.delta"),
+  }).transform((v) => {
+    return remap$(v, {
+      "content_index": "contentIndex",
+      "item_id": "itemId",
+      "output_index": "outputIndex",
+      "sequence_number": "sequenceNumber",
+    });
+  });
+
+export function textDeltaEventFromJSON(
+  jsonString: string,
+): SafeParseResult<TextDeltaEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => TextDeltaEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("TextDeltaEvent"),
+  );
+}

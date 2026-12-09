@@ -1,0 +1,176 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { ApiErrorType, ApiErrorType$inboundSchema } from "./apierrortype.js";
+import {
+  ChatStreamChoice,
+  ChatStreamChoice$inboundSchema,
+} from "./chatstreamchoice.js";
+import { ChatUsage, ChatUsage$inboundSchema } from "./chatusage.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  MelaraMetadata,
+  MelaraMetadata$inboundSchema,
+} from "./melarametadata.js";
+
+/**
+ * Structured error metadata
+ */
+export type ChatStreamChunkMetadata = {
+  /**
+   * Canonical Melara error type, stable across all API formats
+   */
+  errorType: ApiErrorType;
+  /**
+   * Upstream provider-specific error code, when available
+   */
+  providerCode?: string | undefined;
+};
+
+/**
+ * Error information
+ */
+export type ChatStreamChunkError = {
+  /**
+   * Error code
+   */
+  code: number | string;
+  /**
+   * Error message
+   */
+  message: string;
+  /**
+   * Structured error metadata
+   */
+  metadata?: ChatStreamChunkMetadata | undefined;
+};
+
+export const ChatStreamChunkObject = {
+  ChatCompletionChunk: "chat.completion.chunk",
+} as const;
+export type ChatStreamChunkObject = ClosedEnum<typeof ChatStreamChunkObject>;
+
+/**
+ * Streaming chat completion chunk
+ */
+export type ChatStreamChunk = {
+  /**
+   * List of streaming chunk choices
+   */
+  choices: Array<ChatStreamChoice>;
+  /**
+   * Unix timestamp of creation
+   */
+  created: number;
+  /**
+   * Error information
+   */
+  error?: ChatStreamChunkError | undefined;
+  /**
+   * Unique chunk identifier
+   */
+  id: string;
+  /**
+   * Model used for completion
+   */
+  model: string;
+  object: ChatStreamChunkObject;
+  melaraMetadata?: MelaraMetadata | undefined;
+  /**
+   * The service tier used by the upstream provider for this request
+   */
+  serviceTier?: string | null | undefined;
+  /**
+   * System fingerprint
+   */
+  systemFingerprint?: string | undefined;
+  /**
+   * Token usage statistics
+   */
+  usage?: ChatUsage | undefined;
+};
+
+/** @internal */
+export const ChatStreamChunkMetadata$inboundSchema: z.ZodType<
+  ChatStreamChunkMetadata,
+  unknown
+> = z.object({
+  error_type: ApiErrorType$inboundSchema,
+  provider_code: z.string().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "error_type": "errorType",
+    "provider_code": "providerCode",
+  });
+});
+
+export function chatStreamChunkMetadataFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatStreamChunkMetadata, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatStreamChunkMetadata$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatStreamChunkMetadata"),
+  );
+}
+
+/** @internal */
+export const ChatStreamChunkError$inboundSchema: z.ZodType<
+  ChatStreamChunkError,
+  unknown
+> = z.object({
+  code: z.union([z.int(), z.string()]),
+  message: z.string(),
+  metadata: z.lazy(() => ChatStreamChunkMetadata$inboundSchema).optional(),
+});
+
+export function chatStreamChunkErrorFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatStreamChunkError, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatStreamChunkError$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatStreamChunkError"),
+  );
+}
+
+/** @internal */
+export const ChatStreamChunkObject$inboundSchema: z.ZodEnum<
+  typeof ChatStreamChunkObject
+> = z.enum(ChatStreamChunkObject);
+
+/** @internal */
+export const ChatStreamChunk$inboundSchema: z.ZodType<
+  ChatStreamChunk,
+  unknown
+> = z.object({
+  choices: z.array(ChatStreamChoice$inboundSchema),
+  created: z.int(),
+  error: z.lazy(() => ChatStreamChunkError$inboundSchema).optional(),
+  id: z.string(),
+  model: z.string(),
+  object: ChatStreamChunkObject$inboundSchema,
+  melara_metadata: MelaraMetadata$inboundSchema.optional(),
+  service_tier: z.nullable(z.string()).optional(),
+  system_fingerprint: z.string().optional(),
+  usage: ChatUsage$inboundSchema.optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "melara_metadata": "melaraMetadata",
+    "service_tier": "serviceTier",
+    "system_fingerprint": "systemFingerprint",
+  });
+});
+
+export function chatStreamChunkFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatStreamChunk, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatStreamChunk$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatStreamChunk"),
+  );
+}

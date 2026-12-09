@@ -1,0 +1,21 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const OpenAIResponsesResponseStatus = {
+  Completed: "completed",
+  Incomplete: "incomplete",
+  InProgress: "in_progress",
+  Failed: "failed",
+  Cancelled: "cancelled",
+  Queued: "queued",
+} as const;
+export type OpenAIResponsesResponseStatus = OpenEnum<
+  typeof OpenAIResponsesResponseStatus
+>;
+
+/** @internal */
+export const OpenAIResponsesResponseStatus$inboundSchema: z.ZodType<
+  OpenAIResponsesResponseStatus,
+  unknown
+> = openEnums.inboundSchema(OpenAIResponsesResponseStatus);

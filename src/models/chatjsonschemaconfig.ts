@@ -1,0 +1,50 @@
+import * as z from "zod/v4";
+
+/**
+ * JSON Schema configuration object
+ */
+export type ChatJsonSchemaConfig = {
+  /**
+   * Schema description for the model
+   */
+  description?: string | undefined;
+  /**
+   * Schema name (a-z, A-Z, 0-9, underscores, dashes, max 64 chars)
+   */
+  name: string;
+  /**
+   * JSON Schema object
+   */
+  schema?: { [k: string]: any } | undefined;
+  /**
+   * Enable strict schema adherence
+   */
+  strict?: boolean | null | undefined;
+};
+
+/** @internal */
+export type ChatJsonSchemaConfig$Outbound = {
+  description?: string | undefined;
+  name: string;
+  schema?: { [k: string]: any } | undefined;
+  strict?: boolean | null | undefined;
+};
+
+/** @internal */
+export const ChatJsonSchemaConfig$outboundSchema: z.ZodType<
+  ChatJsonSchemaConfig$Outbound,
+  ChatJsonSchemaConfig
+> = z.object({
+  description: z.string().optional(),
+  name: z.string(),
+  schema: z.record(z.string(), z.any()).optional(),
+  strict: z.nullable(z.boolean()).optional(),
+});
+
+export function chatJsonSchemaConfigToJSON(
+  chatJsonSchemaConfig: ChatJsonSchemaConfig,
+): string {
+  return JSON.stringify(
+    ChatJsonSchemaConfig$outboundSchema.parse(chatJsonSchemaConfig),
+  );
+}

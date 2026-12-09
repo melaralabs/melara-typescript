@@ -1,0 +1,105 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  ChatContentCacheControl,
+  ChatContentCacheControl$inboundSchema,
+  ChatContentCacheControl$Outbound,
+  ChatContentCacheControl$outboundSchema,
+} from "./chatcontentcachecontrol.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  PromptCacheBreakpoint,
+  PromptCacheBreakpoint$inboundSchema,
+  PromptCacheBreakpoint$Outbound,
+  PromptCacheBreakpoint$outboundSchema,
+} from "./promptcachebreakpoint.js";
+
+export const ChatContentTextType = {
+  Text: "text",
+} as const;
+export type ChatContentTextType = ClosedEnum<typeof ChatContentTextType>;
+
+/**
+ * Text content part
+ */
+export type ChatContentText = {
+  /**
+   * Anthropic-style cache breakpoint for the content part. Interchangeable with the OpenAI-style `prompt_cache_breakpoint` marker: Melara converts between the two based on the provider serving the request.
+   */
+  cacheControl?: ChatContentCacheControl | undefined;
+  /**
+   * Marks an explicit prompt-cache boundary on this content block (OpenAI-style). Everything through the block carrying this marker is part of the candidate cached prefix. Supported natively by OpenAI GPT-5.6 and newer; on providers that use Anthropic-style `cache_control`, Melara converts the marker to that format automatically.
+   */
+  promptCacheBreakpoint?: PromptCacheBreakpoint | null | undefined;
+  text: string;
+  type: ChatContentTextType;
+};
+
+/** @internal */
+export const ChatContentTextType$inboundSchema: z.ZodEnum<
+  typeof ChatContentTextType
+> = z.enum(ChatContentTextType);
+/** @internal */
+export const ChatContentTextType$outboundSchema: z.ZodEnum<
+  typeof ChatContentTextType
+> = ChatContentTextType$inboundSchema;
+
+/** @internal */
+export const ChatContentText$inboundSchema: z.ZodType<
+  ChatContentText,
+  unknown
+> = z.object({
+  cache_control: ChatContentCacheControl$inboundSchema.optional(),
+  prompt_cache_breakpoint: z.nullable(PromptCacheBreakpoint$inboundSchema)
+    .optional(),
+  text: z.string(),
+  type: ChatContentTextType$inboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    "cache_control": "cacheControl",
+    "prompt_cache_breakpoint": "promptCacheBreakpoint",
+  });
+});
+/** @internal */
+export type ChatContentText$Outbound = {
+  cache_control?: ChatContentCacheControl$Outbound | undefined;
+  prompt_cache_breakpoint?: PromptCacheBreakpoint$Outbound | null | undefined;
+  text: string;
+  type: string;
+};
+
+/** @internal */
+export const ChatContentText$outboundSchema: z.ZodType<
+  ChatContentText$Outbound,
+  ChatContentText
+> = z.object({
+  cacheControl: ChatContentCacheControl$outboundSchema.optional(),
+  promptCacheBreakpoint: z.nullable(PromptCacheBreakpoint$outboundSchema)
+    .optional(),
+  text: z.string(),
+  type: ChatContentTextType$outboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    cacheControl: "cache_control",
+    promptCacheBreakpoint: "prompt_cache_breakpoint",
+  });
+});
+
+export function chatContentTextToJSON(
+  chatContentText: ChatContentText,
+): string {
+  return JSON.stringify(ChatContentText$outboundSchema.parse(chatContentText));
+}
+export function chatContentTextFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatContentText, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatContentText$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatContentText"),
+  );
+}

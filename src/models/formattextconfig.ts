@@ -1,0 +1,49 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Plain text response format
+ */
+export type FormatTextConfig = {
+  type: "text";
+};
+
+/** @internal */
+export const FormatTextConfig$inboundSchema: z.ZodType<
+  FormatTextConfig,
+  unknown
+> = z.object({
+  type: z.literal("text"),
+});
+/** @internal */
+export type FormatTextConfig$Outbound = {
+  type: "text";
+};
+
+/** @internal */
+export const FormatTextConfig$outboundSchema: z.ZodType<
+  FormatTextConfig$Outbound,
+  FormatTextConfig
+> = z.object({
+  type: z.literal("text"),
+});
+
+export function formatTextConfigToJSON(
+  formatTextConfig: FormatTextConfig,
+): string {
+  return JSON.stringify(
+    FormatTextConfig$outboundSchema.parse(formatTextConfig),
+  );
+}
+export function formatTextConfigFromJSON(
+  jsonString: string,
+): SafeParseResult<FormatTextConfig, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => FormatTextConfig$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("FormatTextConfig"),
+  );
+}

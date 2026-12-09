@@ -1,0 +1,132 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { ClosedEnum } from "../types/enums.js";
+import {
+  ToolCallStatus,
+  ToolCallStatus$outboundSchema,
+} from "./toolcallstatus.js";
+
+export type FunctionCallItemSubagentItem = {
+  type: string;
+  additionalProperties?: { [k: string]: any } | undefined;
+};
+
+export const FunctionCallItemType = {
+  FunctionCall: "function_call",
+} as const;
+export type FunctionCallItemType = ClosedEnum<typeof FunctionCallItemType>;
+
+/**
+ * A function call initiated by the model
+ */
+export type FunctionCallItem = {
+  arguments: string;
+  /**
+   * True when the model called a tool declared with `async: true` and may continue its turn before the output is returned. Return the result in a later request as a `function_call_output` with this `call_id`.
+   */
+  async?: boolean | null | undefined;
+  callId: string;
+  id?: string | null | undefined;
+  name: string;
+  /**
+   * Namespace qualifier for tools registered as part of a namespace tool group (e.g. an MCP server)
+   */
+  namespace?: string | null | undefined;
+  status?: ToolCallStatus | null | undefined;
+  /**
+   * Provider-specific metadata. Support depends on the selected model.
+   */
+  subagentId?: string | null | undefined;
+  /**
+   * Provider-specific metadata. Support depends on the selected model.
+   */
+  subagentItems?: Array<FunctionCallItemSubagentItem> | null | undefined;
+  type: FunctionCallItemType;
+};
+
+/** @internal */
+export type FunctionCallItemSubagentItem$Outbound = {
+  type: string;
+  [additionalProperties: string]: unknown;
+};
+
+/** @internal */
+export const FunctionCallItemSubagentItem$outboundSchema: z.ZodType<
+  FunctionCallItemSubagentItem$Outbound,
+  FunctionCallItemSubagentItem
+> = z.object({
+  type: z.string(),
+  additionalProperties: z.record(z.string(), z.any()).optional(),
+}).transform((v) => {
+  return {
+    ...v.additionalProperties,
+    ...remap$(v, {
+      additionalProperties: null,
+    }),
+  };
+});
+
+export function functionCallItemSubagentItemToJSON(
+  functionCallItemSubagentItem: FunctionCallItemSubagentItem,
+): string {
+  return JSON.stringify(
+    FunctionCallItemSubagentItem$outboundSchema.parse(
+      functionCallItemSubagentItem,
+    ),
+  );
+}
+
+/** @internal */
+export const FunctionCallItemType$outboundSchema: z.ZodEnum<
+  typeof FunctionCallItemType
+> = z.enum(FunctionCallItemType);
+
+/** @internal */
+export type FunctionCallItem$Outbound = {
+  arguments: string;
+  async?: boolean | null | undefined;
+  call_id: string;
+  id?: string | null | undefined;
+  name: string;
+  namespace?: string | null | undefined;
+  status?: string | null | undefined;
+  subagent_id?: string | null | undefined;
+  subagent_items?:
+    | Array<FunctionCallItemSubagentItem$Outbound>
+    | null
+    | undefined;
+  type: string;
+};
+
+/** @internal */
+export const FunctionCallItem$outboundSchema: z.ZodType<
+  FunctionCallItem$Outbound,
+  FunctionCallItem
+> = z.object({
+  arguments: z.string(),
+  async: z.nullable(z.boolean()).optional(),
+  callId: z.string(),
+  id: z.nullable(z.string()).optional(),
+  name: z.string(),
+  namespace: z.nullable(z.string()).optional(),
+  status: z.nullable(ToolCallStatus$outboundSchema).optional(),
+  subagentId: z.nullable(z.string()).optional(),
+  subagentItems: z.nullable(
+    z.array(z.lazy(() => FunctionCallItemSubagentItem$outboundSchema)),
+  ).optional(),
+  type: FunctionCallItemType$outboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    callId: "call_id",
+    subagentId: "subagent_id",
+    subagentItems: "subagent_items",
+  });
+});
+
+export function functionCallItemToJSON(
+  functionCallItem: FunctionCallItem,
+): string {
+  return JSON.stringify(
+    FunctionCallItem$outboundSchema.parse(functionCallItem),
+  );
+}

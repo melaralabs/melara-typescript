@@ -1,0 +1,106 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { ClosedEnum, OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const Environment = {
+  Windows: "windows",
+  Mac: "mac",
+  Linux: "linux",
+  Ubuntu: "ubuntu",
+  Browser: "browser",
+} as const;
+export type Environment = OpenEnum<typeof Environment>;
+
+export const ComputerUseServerToolType = {
+  ComputerUsePreview: "computer_use_preview",
+} as const;
+export type ComputerUseServerToolType = ClosedEnum<
+  typeof ComputerUseServerToolType
+>;
+
+/**
+ * Computer use preview tool configuration
+ */
+export type ComputerUseServerTool = {
+  displayHeight: number;
+  displayWidth: number;
+  environment: Environment;
+  type: ComputerUseServerToolType;
+};
+
+/** @internal */
+export const Environment$inboundSchema: z.ZodType<Environment, unknown> =
+  openEnums.inboundSchema(Environment);
+/** @internal */
+export const Environment$outboundSchema: z.ZodType<string, Environment> =
+  openEnums.outboundSchema(Environment);
+
+/** @internal */
+export const ComputerUseServerToolType$inboundSchema: z.ZodEnum<
+  typeof ComputerUseServerToolType
+> = z.enum(ComputerUseServerToolType);
+/** @internal */
+export const ComputerUseServerToolType$outboundSchema: z.ZodEnum<
+  typeof ComputerUseServerToolType
+> = ComputerUseServerToolType$inboundSchema;
+
+/** @internal */
+export const ComputerUseServerTool$inboundSchema: z.ZodType<
+  ComputerUseServerTool,
+  unknown
+> = z.object({
+  display_height: z.int(),
+  display_width: z.int(),
+  environment: Environment$inboundSchema,
+  type: ComputerUseServerToolType$inboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    "display_height": "displayHeight",
+    "display_width": "displayWidth",
+  });
+});
+/** @internal */
+export type ComputerUseServerTool$Outbound = {
+  display_height: number;
+  display_width: number;
+  environment: string;
+  type: string;
+};
+
+/** @internal */
+export const ComputerUseServerTool$outboundSchema: z.ZodType<
+  ComputerUseServerTool$Outbound,
+  ComputerUseServerTool
+> = z.object({
+  displayHeight: z.int(),
+  displayWidth: z.int(),
+  environment: Environment$outboundSchema,
+  type: ComputerUseServerToolType$outboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    displayHeight: "display_height",
+    displayWidth: "display_width",
+  });
+});
+
+export function computerUseServerToolToJSON(
+  computerUseServerTool: ComputerUseServerTool,
+): string {
+  return JSON.stringify(
+    ComputerUseServerTool$outboundSchema.parse(computerUseServerTool),
+  );
+}
+export function computerUseServerToolFromJSON(
+  jsonString: string,
+): SafeParseResult<ComputerUseServerTool, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ComputerUseServerTool$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ComputerUseServerTool"),
+  );
+}

@@ -1,0 +1,99 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * A timestamped transcript segment, returned when response_format is verbose_json
+ */
+export type STTSegment = {
+  /**
+   * Average log probability of the segment
+   */
+  avgLogprob?: number | undefined;
+  /**
+   * Zero-based audio channel index for the segment, present when the provider transcribes channels separately
+   */
+  channel?: number | undefined;
+  /**
+   * Compression ratio of the segment
+   */
+  compressionRatio?: number | undefined;
+  /**
+   * Segment end time in seconds
+   */
+  end: number;
+  /**
+   * Segment index within the transcript
+   */
+  id: number;
+  /**
+   * Probability the segment contains no speech
+   */
+  noSpeechProb?: number | undefined;
+  /**
+   * Seek offset of the segment
+   */
+  seek?: number | undefined;
+  /**
+   * Speaker index for the segment, present when the provider returns diarization data
+   */
+  speaker?: number | undefined;
+  /**
+   * Provider speaker label for the segment, present when the provider labels speakers with a string
+   */
+  speakerLabel?: string | undefined;
+  /**
+   * Segment start time in seconds
+   */
+  start: number;
+  /**
+   * Temperature used for the segment
+   */
+  temperature?: number | undefined;
+  /**
+   * Transcribed text of the segment
+   */
+  text: string;
+  /**
+   * Token IDs of the segment
+   */
+  tokens?: Array<number> | undefined;
+};
+
+/** @internal */
+export const STTSegment$inboundSchema: z.ZodType<STTSegment, unknown> = z
+  .object({
+    avg_logprob: z.number().optional(),
+    channel: z.int().optional(),
+    compression_ratio: z.number().optional(),
+    end: z.number(),
+    id: z.int(),
+    no_speech_prob: z.number().optional(),
+    seek: z.int().optional(),
+    speaker: z.int().optional(),
+    speaker_label: z.string().optional(),
+    start: z.number(),
+    temperature: z.number().optional(),
+    text: z.string(),
+    tokens: z.array(z.int()).optional(),
+  }).transform((v) => {
+    return remap$(v, {
+      "avg_logprob": "avgLogprob",
+      "compression_ratio": "compressionRatio",
+      "no_speech_prob": "noSpeechProb",
+      "speaker_label": "speakerLabel",
+    });
+  });
+
+export function sttSegmentFromJSON(
+  jsonString: string,
+): SafeParseResult<STTSegment, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => STTSegment$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("STTSegment"),
+  );
+}

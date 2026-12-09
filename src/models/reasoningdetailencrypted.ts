@@ -1,0 +1,70 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  ReasoningFormat,
+  ReasoningFormat$inboundSchema,
+  ReasoningFormat$outboundSchema,
+} from "./reasoningformat.js";
+
+/**
+ * Reasoning detail encrypted schema
+ */
+export type ReasoningDetailEncrypted = {
+  data: string;
+  format?: ReasoningFormat | null | undefined;
+  id?: string | null | undefined;
+  index?: number | undefined;
+  type: "reasoning.encrypted";
+};
+
+/** @internal */
+export const ReasoningDetailEncrypted$inboundSchema: z.ZodType<
+  ReasoningDetailEncrypted,
+  unknown
+> = z.object({
+  data: z.string(),
+  format: z.nullable(ReasoningFormat$inboundSchema).optional(),
+  id: z.nullable(z.string()).optional(),
+  index: z.int().optional(),
+  type: z.literal("reasoning.encrypted"),
+});
+/** @internal */
+export type ReasoningDetailEncrypted$Outbound = {
+  data: string;
+  format?: string | null | undefined;
+  id?: string | null | undefined;
+  index?: number | undefined;
+  type: "reasoning.encrypted";
+};
+
+/** @internal */
+export const ReasoningDetailEncrypted$outboundSchema: z.ZodType<
+  ReasoningDetailEncrypted$Outbound,
+  ReasoningDetailEncrypted
+> = z.object({
+  data: z.string(),
+  format: z.nullable(ReasoningFormat$outboundSchema).optional(),
+  id: z.nullable(z.string()).optional(),
+  index: z.int().optional(),
+  type: z.literal("reasoning.encrypted"),
+});
+
+export function reasoningDetailEncryptedToJSON(
+  reasoningDetailEncrypted: ReasoningDetailEncrypted,
+): string {
+  return JSON.stringify(
+    ReasoningDetailEncrypted$outboundSchema.parse(reasoningDetailEncrypted),
+  );
+}
+export function reasoningDetailEncryptedFromJSON(
+  jsonString: string,
+): SafeParseResult<ReasoningDetailEncrypted, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ReasoningDetailEncrypted$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ReasoningDetailEncrypted"),
+  );
+}

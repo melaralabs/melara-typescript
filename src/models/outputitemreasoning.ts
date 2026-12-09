@@ -1,0 +1,120 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  ReasoningSummaryText,
+  ReasoningSummaryText$inboundSchema,
+} from "./reasoningsummarytext.js";
+import {
+  ReasoningTextContent,
+  ReasoningTextContent$inboundSchema,
+} from "./reasoningtextcontent.js";
+
+export const OutputItemReasoningStatusInProgress = {
+  InProgress: "in_progress",
+} as const;
+export type OutputItemReasoningStatusInProgress = ClosedEnum<
+  typeof OutputItemReasoningStatusInProgress
+>;
+
+export const OutputItemReasoningStatusIncomplete = {
+  Incomplete: "incomplete",
+} as const;
+export type OutputItemReasoningStatusIncomplete = ClosedEnum<
+  typeof OutputItemReasoningStatusIncomplete
+>;
+
+export const OutputItemReasoningStatusCompleted = {
+  Completed: "completed",
+} as const;
+export type OutputItemReasoningStatusCompleted = ClosedEnum<
+  typeof OutputItemReasoningStatusCompleted
+>;
+
+export type OutputItemReasoningStatusUnion =
+  | OutputItemReasoningStatusCompleted
+  | OutputItemReasoningStatusIncomplete
+  | OutputItemReasoningStatusInProgress;
+
+export type OutputItemReasoning = {
+  content?: Array<ReasoningTextContent> | undefined;
+  encryptedContent?: string | null | undefined;
+  id: string;
+  status?:
+    | OutputItemReasoningStatusCompleted
+    | OutputItemReasoningStatusIncomplete
+    | OutputItemReasoningStatusInProgress
+    | undefined;
+  summary: Array<ReasoningSummaryText>;
+  type: "reasoning";
+};
+
+/** @internal */
+export const OutputItemReasoningStatusInProgress$inboundSchema: z.ZodEnum<
+  typeof OutputItemReasoningStatusInProgress
+> = z.enum(OutputItemReasoningStatusInProgress);
+
+/** @internal */
+export const OutputItemReasoningStatusIncomplete$inboundSchema: z.ZodEnum<
+  typeof OutputItemReasoningStatusIncomplete
+> = z.enum(OutputItemReasoningStatusIncomplete);
+
+/** @internal */
+export const OutputItemReasoningStatusCompleted$inboundSchema: z.ZodEnum<
+  typeof OutputItemReasoningStatusCompleted
+> = z.enum(OutputItemReasoningStatusCompleted);
+
+/** @internal */
+export const OutputItemReasoningStatusUnion$inboundSchema: z.ZodType<
+  OutputItemReasoningStatusUnion,
+  unknown
+> = z.union([
+  OutputItemReasoningStatusCompleted$inboundSchema,
+  OutputItemReasoningStatusIncomplete$inboundSchema,
+  OutputItemReasoningStatusInProgress$inboundSchema,
+]);
+
+export function outputItemReasoningStatusUnionFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputItemReasoningStatusUnion, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputItemReasoningStatusUnion$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputItemReasoningStatusUnion"),
+  );
+}
+
+/** @internal */
+export const OutputItemReasoning$inboundSchema: z.ZodType<
+  OutputItemReasoning,
+  unknown
+> = z.object({
+  content: z.array(ReasoningTextContent$inboundSchema).optional(),
+  encrypted_content: z.nullable(z.string()).optional(),
+  id: z.string(),
+  status: z.union([
+    OutputItemReasoningStatusCompleted$inboundSchema,
+    OutputItemReasoningStatusIncomplete$inboundSchema,
+    OutputItemReasoningStatusInProgress$inboundSchema,
+  ]).optional(),
+  summary: z.array(ReasoningSummaryText$inboundSchema),
+  type: z.literal("reasoning"),
+}).transform((v) => {
+  return remap$(v, {
+    "encrypted_content": "encryptedContent",
+  });
+});
+
+export function outputItemReasoningFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputItemReasoning, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputItemReasoning$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputItemReasoning"),
+  );
+}

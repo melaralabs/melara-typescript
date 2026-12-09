@@ -1,0 +1,48 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Event emitted when refusal streaming is complete
+ */
+export type RefusalDoneEvent = {
+  contentIndex: number;
+  itemId: string;
+  outputIndex: number;
+  refusal: string;
+  sequenceNumber: number;
+  type: "response.refusal.done";
+};
+
+/** @internal */
+export const RefusalDoneEvent$inboundSchema: z.ZodType<
+  RefusalDoneEvent,
+  unknown
+> = z.object({
+  content_index: z.int(),
+  item_id: z.string(),
+  output_index: z.int(),
+  refusal: z.string(),
+  sequence_number: z.int(),
+  type: z.literal("response.refusal.done"),
+}).transform((v) => {
+  return remap$(v, {
+    "content_index": "contentIndex",
+    "item_id": "itemId",
+    "output_index": "outputIndex",
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function refusalDoneEventFromJSON(
+  jsonString: string,
+): SafeParseResult<RefusalDoneEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => RefusalDoneEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("RefusalDoneEvent"),
+  );
+}

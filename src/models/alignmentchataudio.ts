@@ -1,0 +1,38 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * The audio of the withheld message: its `id` and `transcript`. The plugin does not retain `data` or `expires_at`.
+ */
+export type AlignmentChatAudio = {
+  /**
+   * The provider id of the audio.
+   */
+  id?: string | undefined;
+  /**
+   * The transcript of the audio.
+   */
+  transcript: string;
+};
+
+/** @internal */
+export const AlignmentChatAudio$inboundSchema: z.ZodType<
+  AlignmentChatAudio,
+  unknown
+> = z.object({
+  id: z.string().optional(),
+  transcript: z.string(),
+});
+
+export function alignmentChatAudioFromJSON(
+  jsonString: string,
+): SafeParseResult<AlignmentChatAudio, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AlignmentChatAudio$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AlignmentChatAudio"),
+  );
+}

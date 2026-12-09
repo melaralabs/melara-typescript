@@ -1,0 +1,349 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { ClosedEnum, OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  CompoundFilter,
+  CompoundFilter$inboundSchema,
+  CompoundFilter$Outbound,
+  CompoundFilter$outboundSchema,
+} from "./compoundfilter.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const FiltersType = {
+  Eq: "eq",
+  Ne: "ne",
+  Gt: "gt",
+  Gte: "gte",
+  Lt: "lt",
+  Lte: "lte",
+} as const;
+export type FiltersType = OpenEnum<typeof FiltersType>;
+
+export type FileSearchServerToolValue1 = string | number;
+
+export type FileSearchServerToolValue2 =
+  | string
+  | number
+  | boolean
+  | Array<string | number>;
+
+export type Filters = {
+  key: string;
+  type: FiltersType;
+  value: string | number | boolean | Array<string | number>;
+};
+
+export type FiltersUnion = Filters | CompoundFilter;
+
+export const Ranker = {
+  Auto: "auto",
+  Default20241115: "default-2024-11-15",
+} as const;
+export type Ranker = OpenEnum<typeof Ranker>;
+
+export type RankingOptions = {
+  ranker?: Ranker | undefined;
+  scoreThreshold?: number | undefined;
+};
+
+export const TypeFileSearch = {
+  FileSearch: "file_search",
+} as const;
+export type TypeFileSearch = ClosedEnum<typeof TypeFileSearch>;
+
+/**
+ * File search tool configuration
+ */
+export type FileSearchServerTool = {
+  filters?: Filters | CompoundFilter | null | undefined;
+  maxNumResults?: number | undefined;
+  rankingOptions?: RankingOptions | undefined;
+  type: TypeFileSearch;
+  vectorStoreIds: Array<string>;
+};
+
+/** @internal */
+export const FiltersType$inboundSchema: z.ZodType<FiltersType, unknown> =
+  openEnums.inboundSchema(FiltersType);
+/** @internal */
+export const FiltersType$outboundSchema: z.ZodType<string, FiltersType> =
+  openEnums.outboundSchema(FiltersType);
+
+/** @internal */
+export const FileSearchServerToolValue1$inboundSchema: z.ZodType<
+  FileSearchServerToolValue1,
+  unknown
+> = z.union([z.string(), z.number()]);
+/** @internal */
+export type FileSearchServerToolValue1$Outbound = string | number;
+
+/** @internal */
+export const FileSearchServerToolValue1$outboundSchema: z.ZodType<
+  FileSearchServerToolValue1$Outbound,
+  FileSearchServerToolValue1
+> = z.union([z.string(), z.number()]);
+
+export function fileSearchServerToolValue1ToJSON(
+  fileSearchServerToolValue1: FileSearchServerToolValue1,
+): string {
+  return JSON.stringify(
+    FileSearchServerToolValue1$outboundSchema.parse(fileSearchServerToolValue1),
+  );
+}
+export function fileSearchServerToolValue1FromJSON(
+  jsonString: string,
+): SafeParseResult<FileSearchServerToolValue1, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => FileSearchServerToolValue1$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("FileSearchServerToolValue1"),
+  );
+}
+
+/** @internal */
+export const FileSearchServerToolValue2$inboundSchema: z.ZodType<
+  FileSearchServerToolValue2,
+  unknown
+> = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.array(z.union([z.string(), z.number()])),
+]);
+/** @internal */
+export type FileSearchServerToolValue2$Outbound =
+  | string
+  | number
+  | boolean
+  | Array<string | number>;
+
+/** @internal */
+export const FileSearchServerToolValue2$outboundSchema: z.ZodType<
+  FileSearchServerToolValue2$Outbound,
+  FileSearchServerToolValue2
+> = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.array(z.union([z.string(), z.number()])),
+]);
+
+export function fileSearchServerToolValue2ToJSON(
+  fileSearchServerToolValue2: FileSearchServerToolValue2,
+): string {
+  return JSON.stringify(
+    FileSearchServerToolValue2$outboundSchema.parse(fileSearchServerToolValue2),
+  );
+}
+export function fileSearchServerToolValue2FromJSON(
+  jsonString: string,
+): SafeParseResult<FileSearchServerToolValue2, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => FileSearchServerToolValue2$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("FileSearchServerToolValue2"),
+  );
+}
+
+/** @internal */
+export const Filters$inboundSchema: z.ZodType<Filters, unknown> = z.object({
+  key: z.string(),
+  type: FiltersType$inboundSchema,
+  value: z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.array(z.union([z.string(), z.number()])),
+  ]),
+});
+/** @internal */
+export type Filters$Outbound = {
+  key: string;
+  type: string;
+  value: string | number | boolean | Array<string | number>;
+};
+
+/** @internal */
+export const Filters$outboundSchema: z.ZodType<Filters$Outbound, Filters> = z
+  .object({
+    key: z.string(),
+    type: FiltersType$outboundSchema,
+    value: z.union([
+      z.string(),
+      z.number(),
+      z.boolean(),
+      z.array(z.union([z.string(), z.number()])),
+    ]),
+  });
+
+export function filtersToJSON(filters: Filters): string {
+  return JSON.stringify(Filters$outboundSchema.parse(filters));
+}
+export function filtersFromJSON(
+  jsonString: string,
+): SafeParseResult<Filters, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => Filters$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("Filters"),
+  );
+}
+
+/** @internal */
+export const FiltersUnion$inboundSchema: z.ZodType<FiltersUnion, unknown> = z
+  .union([z.lazy(() => Filters$inboundSchema), CompoundFilter$inboundSchema]);
+/** @internal */
+export type FiltersUnion$Outbound = Filters$Outbound | CompoundFilter$Outbound;
+
+/** @internal */
+export const FiltersUnion$outboundSchema: z.ZodType<
+  FiltersUnion$Outbound,
+  FiltersUnion
+> = z.union([
+  z.lazy(() => Filters$outboundSchema),
+  CompoundFilter$outboundSchema,
+]);
+
+export function filtersUnionToJSON(filtersUnion: FiltersUnion): string {
+  return JSON.stringify(FiltersUnion$outboundSchema.parse(filtersUnion));
+}
+export function filtersUnionFromJSON(
+  jsonString: string,
+): SafeParseResult<FiltersUnion, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => FiltersUnion$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("FiltersUnion"),
+  );
+}
+
+/** @internal */
+export const Ranker$inboundSchema: z.ZodType<Ranker, unknown> = openEnums
+  .inboundSchema(Ranker);
+/** @internal */
+export const Ranker$outboundSchema: z.ZodType<string, Ranker> = openEnums
+  .outboundSchema(Ranker);
+
+/** @internal */
+export const RankingOptions$inboundSchema: z.ZodType<RankingOptions, unknown> =
+  z.object({
+    ranker: Ranker$inboundSchema.optional(),
+    score_threshold: z.number().optional(),
+  }).transform((v) => {
+    return remap$(v, {
+      "score_threshold": "scoreThreshold",
+    });
+  });
+/** @internal */
+export type RankingOptions$Outbound = {
+  ranker?: string | undefined;
+  score_threshold?: number | undefined;
+};
+
+/** @internal */
+export const RankingOptions$outboundSchema: z.ZodType<
+  RankingOptions$Outbound,
+  RankingOptions
+> = z.object({
+  ranker: Ranker$outboundSchema.optional(),
+  scoreThreshold: z.number().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    scoreThreshold: "score_threshold",
+  });
+});
+
+export function rankingOptionsToJSON(rankingOptions: RankingOptions): string {
+  return JSON.stringify(RankingOptions$outboundSchema.parse(rankingOptions));
+}
+export function rankingOptionsFromJSON(
+  jsonString: string,
+): SafeParseResult<RankingOptions, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => RankingOptions$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("RankingOptions"),
+  );
+}
+
+/** @internal */
+export const TypeFileSearch$inboundSchema: z.ZodEnum<typeof TypeFileSearch> = z
+  .enum(TypeFileSearch);
+/** @internal */
+export const TypeFileSearch$outboundSchema: z.ZodEnum<typeof TypeFileSearch> =
+  TypeFileSearch$inboundSchema;
+
+/** @internal */
+export const FileSearchServerTool$inboundSchema: z.ZodType<
+  FileSearchServerTool,
+  unknown
+> = z.object({
+  filters: z.nullable(
+    z.union([
+      z.lazy(() => Filters$inboundSchema),
+      CompoundFilter$inboundSchema,
+    ]),
+  ).optional(),
+  max_num_results: z.int().optional(),
+  ranking_options: z.lazy(() => RankingOptions$inboundSchema).optional(),
+  type: TypeFileSearch$inboundSchema,
+  vector_store_ids: z.array(z.string()),
+}).transform((v) => {
+  return remap$(v, {
+    "max_num_results": "maxNumResults",
+    "ranking_options": "rankingOptions",
+    "vector_store_ids": "vectorStoreIds",
+  });
+});
+/** @internal */
+export type FileSearchServerTool$Outbound = {
+  filters?: Filters$Outbound | CompoundFilter$Outbound | null | undefined;
+  max_num_results?: number | undefined;
+  ranking_options?: RankingOptions$Outbound | undefined;
+  type: string;
+  vector_store_ids: Array<string>;
+};
+
+/** @internal */
+export const FileSearchServerTool$outboundSchema: z.ZodType<
+  FileSearchServerTool$Outbound,
+  FileSearchServerTool
+> = z.object({
+  filters: z.nullable(
+    z.union([
+      z.lazy(() => Filters$outboundSchema),
+      CompoundFilter$outboundSchema,
+    ]),
+  ).optional(),
+  maxNumResults: z.int().optional(),
+  rankingOptions: z.lazy(() => RankingOptions$outboundSchema).optional(),
+  type: TypeFileSearch$outboundSchema,
+  vectorStoreIds: z.array(z.string()),
+}).transform((v) => {
+  return remap$(v, {
+    maxNumResults: "max_num_results",
+    rankingOptions: "ranking_options",
+    vectorStoreIds: "vector_store_ids",
+  });
+});
+
+export function fileSearchServerToolToJSON(
+  fileSearchServerTool: FileSearchServerTool,
+): string {
+  return JSON.stringify(
+    FileSearchServerTool$outboundSchema.parse(fileSearchServerTool),
+  );
+}
+export function fileSearchServerToolFromJSON(
+  jsonString: string,
+): SafeParseResult<FileSearchServerTool, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => FileSearchServerTool$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("FileSearchServerTool"),
+  );
+}

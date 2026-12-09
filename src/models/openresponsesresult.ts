@@ -1,0 +1,593 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import * as discriminatedUnionTypes from "../types/discriminatedUnion.js";
+import { discriminatedUnion } from "../types/discriminatedUnion.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { Alignment, Alignment$inboundSchema } from "./alignment.js";
+import { ApiErrorType, ApiErrorType$inboundSchema } from "./apierrortype.js";
+import {
+  ApplyPatchServerTool,
+  ApplyPatchServerTool$inboundSchema,
+} from "./applypatchservertool.js";
+import {
+  BaseInputsUnion,
+  BaseInputsUnion$inboundSchema,
+} from "./baseinputsunion.js";
+import {
+  BaseReasoningConfig,
+  BaseReasoningConfig$inboundSchema,
+} from "./basereasoningconfig.js";
+import {
+  CodeInterpreterServerTool,
+  CodeInterpreterServerTool$inboundSchema,
+} from "./codeinterpreterservertool.js";
+import {
+  LocalShellTool,
+  LocalShellTool$inboundSchema,
+} from "./localshelltool.js";
+import {
+  ComputerUseServerTool,
+  ComputerUseServerTool$inboundSchema,
+} from "./computeruseservertool.js";
+import { CustomTool, CustomTool$inboundSchema } from "./customtool.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  FileSearchServerTool,
+  FileSearchServerTool$inboundSchema,
+} from "./filesearchservertool.js";
+import {
+  ImageGenerationServerTool,
+  ImageGenerationServerTool$inboundSchema,
+} from "./imagegenerationservertool.js";
+import {
+  IncompleteDetails,
+  IncompleteDetails$inboundSchema,
+} from "./incompletedetails.js";
+import {
+  LegacyWebSearchServerTool,
+  LegacyWebSearchServerTool$inboundSchema,
+} from "./legacywebsearchservertool.js";
+import { McpServerTool, McpServerTool$inboundSchema } from "./mcpservertool.js";
+import { NamespaceTool, NamespaceTool$inboundSchema } from "./namespacetool.js";
+import {
+  OpenAIResponsesResponseStatus,
+  OpenAIResponsesResponseStatus$inboundSchema,
+} from "./openairesponsesresponsestatus.js";
+import {
+  OpenAIResponsesToolChoiceUnion,
+  OpenAIResponsesToolChoiceUnion$inboundSchema,
+} from "./openairesponsestoolchoiceunion.js";
+import {
+  OpenResponsesErrorField,
+  OpenResponsesErrorField$inboundSchema,
+} from "./openresponseserrorfield.js";
+import {
+  MelaraMetadata,
+  MelaraMetadata$inboundSchema,
+} from "./melarametadata.js";
+import { OutputItems, OutputItems$inboundSchema } from "./outputitems.js";
+import {
+  Preview20250311WebSearchServerTool,
+  Preview20250311WebSearchServerTool$inboundSchema,
+} from "./preview20250311websearchservertool.js";
+import {
+  PreviewWebSearchServerTool,
+  PreviewWebSearchServerTool$inboundSchema,
+} from "./previewwebsearchservertool.js";
+import {
+  PromptCacheOptions,
+  PromptCacheOptions$inboundSchema,
+} from "./promptcacheoptions.js";
+import {
+  ServerToolUseDetails,
+  ServerToolUseDetails$inboundSchema,
+} from "./servertoolusedetails.js";
+import {
+  ShellServerTool,
+  ShellServerTool$inboundSchema,
+} from "./shellservertool.js";
+import {
+  StoredPromptTemplate,
+  StoredPromptTemplate$inboundSchema,
+} from "./storedprompttemplate.js";
+import {
+  TextExtendedConfig,
+  TextExtendedConfig$inboundSchema,
+} from "./textextendedconfig.js";
+import { Truncation, Truncation$inboundSchema } from "./truncation.js";
+import {
+  WebSearchServerTool,
+  WebSearchServerTool$inboundSchema,
+} from "./websearchservertool.js";
+
+export const OpenResponsesResultObject = {
+  Response: "response",
+} as const;
+export type OpenResponsesResultObject = ClosedEnum<
+  typeof OpenResponsesResultObject
+>;
+
+/**
+ * Function tool definition
+ */
+export type OpenResponsesResultToolFunction = {
+  description?: string | null | undefined;
+  name: string;
+  parameters: { [k: string]: any } | null;
+  strict?: boolean | null | undefined;
+  type: "function";
+  /**
+   * Lets the model keep working after calling this tool instead of waiting for its output. The tool is still executed by the client; return the result in a later request as a `function_call_output` with the original `call_id`. Only honored by providers whose Responses API supports async tools; ignored elsewhere.
+   */
+  async?: boolean | undefined;
+  /**
+   * Provider-specific metadata. Support depends on the selected model.
+   */
+  deferLoading?: boolean | undefined;
+};
+
+export type OpenResponsesResultToolUnion =
+  | OpenResponsesResultToolFunction
+  | (PreviewWebSearchServerTool & { type: "web_search_preview" })
+  | (Preview20250311WebSearchServerTool & {
+    type: "web_search_preview_2025_03_11";
+  })
+  | (LegacyWebSearchServerTool & { type: "web_search" })
+  | (WebSearchServerTool & { type: "web_search_2025_08_26" })
+  | (FileSearchServerTool & { type: "file_search" })
+  | (ComputerUseServerTool & { type: "computer_use_preview" })
+  | (CodeInterpreterServerTool & { type: "code_interpreter" })
+  | (McpServerTool & { type: "mcp" })
+  | (ImageGenerationServerTool & { type: "image_generation" })
+  | (LocalShellTool & { type: "local_shell" })
+  | (ShellServerTool & { type: "shell" })
+  | (ApplyPatchServerTool & { type: "apply_patch" })
+  | (CustomTool & { type: "custom" })
+  | (NamespaceTool & { type: "namespace" })
+  | discriminatedUnionTypes.Unknown<"type">;
+
+export type InputTokensDetails = {
+  cacheWriteTokens?: number | null | undefined;
+  cachedTokens: number;
+};
+
+export type OutputTokensDetails = {
+  reasoningTokens?: number | null | undefined;
+};
+
+export type UsageCostDetails = {
+  /**
+   * Metered server-tool execution cost (for example, shell sandbox time) billed for this request, in USD. Matches the billed checkpoint and settlement amounts exactly. 0 when a metered server tool ran but settled at zero dollars; absent when no metered server tool ran.
+   */
+  serverToolCost?: number | null | undefined;
+  upstreamInferenceCost?: number | null | undefined;
+  upstreamInferenceInputCost: number;
+  upstreamInferenceOutputCost: number;
+};
+
+export type Usage = {
+  inputTokens: number;
+  inputTokensDetails?: InputTokensDetails | null | undefined;
+  outputTokens: number;
+  outputTokensDetails?: OutputTokensDetails | null | undefined;
+  totalTokens: number;
+  /**
+   * Cost of the completion
+   */
+  cost?: number | null | undefined;
+  costDetails?: UsageCostDetails | undefined;
+  /**
+   * Whether a request was made using a Bring Your Own Key configuration
+   */
+  isByok?: boolean | undefined;
+  /**
+   * Usage for server-side tool execution (e.g., web search)
+   */
+  serverToolUseDetails?: ServerToolUseDetails | null | undefined;
+};
+
+/**
+ * Complete non-streaming response from the Responses API
+ */
+export type OpenResponsesResult = {
+  background?: boolean | null | undefined;
+  completedAt: number | null;
+  createdAt: number;
+  /**
+   * Error of a failed response; `metadata` carries Melara-specific details.
+   */
+  error: OpenResponsesErrorField | null;
+  frequencyPenalty: number | null;
+  id: string;
+  incompleteDetails: IncompleteDetails | null;
+  instructions: BaseInputsUnion | null;
+  maxOutputTokens?: number | null | undefined;
+  maxToolCalls?: number | null | undefined;
+  /**
+   * Metadata key-value pairs for the request. Keys must be ≤64 characters and cannot contain brackets. Values must be ≤512 characters. Maximum 16 pairs allowed.
+   */
+  metadata: { [k: string]: string } | null;
+  model: string;
+  object: OpenResponsesResultObject;
+  output: Array<OutputItems>;
+  outputText?: string | undefined;
+  parallelToolCalls?: boolean | null | undefined;
+  presencePenalty: number | null;
+  previousResponseId?: string | null | undefined;
+  prompt?: StoredPromptTemplate | null | undefined;
+  promptCacheKey?: string | null | undefined;
+  /**
+   * Request-level prompt-cache controls. `mode: "explicit"` disables OpenAI-managed breakpoints so only blocks marked with `prompt_cache_breakpoint` are cached. Only supported by OpenAI GPT-5.6 and newer.
+   */
+  promptCacheOptions?: PromptCacheOptions | null | undefined;
+  reasoning?: BaseReasoningConfig | null | undefined;
+  safetyIdentifier?: string | null | undefined;
+  serviceTier?: string | null | undefined;
+  status: OpenAIResponsesResponseStatus;
+  store?: boolean | null | undefined;
+  temperature: number | null;
+  /**
+   * Text output configuration including format and verbosity
+   */
+  text?: TextExtendedConfig | null | undefined;
+  toolChoice?: OpenAIResponsesToolChoiceUnion | null | undefined;
+  tools?: Array<
+    | OpenResponsesResultToolFunction
+    | (PreviewWebSearchServerTool & { type: "web_search_preview" })
+    | (Preview20250311WebSearchServerTool & {
+      type: "web_search_preview_2025_03_11";
+    })
+    | (LegacyWebSearchServerTool & { type: "web_search" })
+    | (WebSearchServerTool & { type: "web_search_2025_08_26" })
+    | (FileSearchServerTool & { type: "file_search" })
+    | (ComputerUseServerTool & { type: "computer_use_preview" })
+    | (CodeInterpreterServerTool & { type: "code_interpreter" })
+    | (McpServerTool & { type: "mcp" })
+    | (ImageGenerationServerTool & { type: "image_generation" })
+    | (LocalShellTool & { type: "local_shell" })
+    | (ShellServerTool & { type: "shell" })
+    | (ApplyPatchServerTool & { type: "apply_patch" })
+    | (CustomTool & { type: "custom" })
+    | (NamespaceTool & { type: "namespace" })
+    | discriminatedUnionTypes.Unknown<"type">
+  > | null | undefined;
+  topLogprobs?: number | null | undefined;
+  topP: number | null;
+  truncation?: Truncation | null | undefined;
+  /**
+   * Token usage information for the response
+   */
+  usage?: Usage | null | undefined;
+  user?: string | null | undefined;
+  /**
+   * Beta. The result of the alignment plugin for this request; the shape may change.
+   */
+  alignment?: Alignment | undefined;
+  /**
+   * Canonical Melara error type, stable across all API formats
+   */
+  errorType?: ApiErrorType | undefined;
+  melaraMetadata?: MelaraMetadata | undefined;
+};
+
+/** @internal */
+export const OpenResponsesResultObject$inboundSchema: z.ZodEnum<
+  typeof OpenResponsesResultObject
+> = z.enum(OpenResponsesResultObject);
+
+/** @internal */
+export const OpenResponsesResultToolFunction$inboundSchema: z.ZodType<
+  OpenResponsesResultToolFunction,
+  unknown
+> = z.object({
+  description: z.nullable(z.string()).optional(),
+  name: z.string(),
+  parameters: z.nullable(z.record(z.string(), z.any())),
+  strict: z.nullable(z.boolean()).optional(),
+  type: z.literal("function"),
+  async: z.boolean().optional(),
+  defer_loading: z.boolean().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "defer_loading": "deferLoading",
+  });
+});
+
+export function openResponsesResultToolFunctionFromJSON(
+  jsonString: string,
+): SafeParseResult<OpenResponsesResultToolFunction, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OpenResponsesResultToolFunction$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OpenResponsesResultToolFunction"),
+  );
+}
+
+/** @internal */
+export const OpenResponsesResultToolUnion$inboundSchema: z.ZodType<
+  OpenResponsesResultToolUnion,
+  unknown
+> = discriminatedUnion("type", {
+  function: z.lazy(() => OpenResponsesResultToolFunction$inboundSchema),
+  web_search_preview: PreviewWebSearchServerTool$inboundSchema.and(
+    z.object({ type: z.literal("web_search_preview") }),
+  ),
+  web_search_preview_2025_03_11:
+    Preview20250311WebSearchServerTool$inboundSchema.and(
+      z.object({ type: z.literal("web_search_preview_2025_03_11") }),
+    ),
+  web_search: LegacyWebSearchServerTool$inboundSchema.and(
+    z.object({ type: z.literal("web_search") }),
+  ),
+  web_search_2025_08_26: WebSearchServerTool$inboundSchema.and(
+    z.object({ type: z.literal("web_search_2025_08_26") }),
+  ),
+  file_search: FileSearchServerTool$inboundSchema.and(
+    z.object({ type: z.literal("file_search") }),
+  ),
+  computer_use_preview: ComputerUseServerTool$inboundSchema.and(
+    z.object({ type: z.literal("computer_use_preview") }),
+  ),
+  code_interpreter: CodeInterpreterServerTool$inboundSchema.and(
+    z.object({ type: z.literal("code_interpreter") }),
+  ),
+  mcp: McpServerTool$inboundSchema.and(z.object({ type: z.literal("mcp") })),
+  image_generation: ImageGenerationServerTool$inboundSchema.and(
+    z.object({ type: z.literal("image_generation") }),
+  ),
+  local_shell: LocalShellTool$inboundSchema.and(
+    z.object({ type: z.literal("local_shell") }),
+  ),
+  shell: ShellServerTool$inboundSchema.and(
+    z.object({ type: z.literal("shell") }),
+  ),
+  apply_patch: ApplyPatchServerTool$inboundSchema.and(
+    z.object({ type: z.literal("apply_patch") }),
+  ),
+  custom: CustomTool$inboundSchema.and(z.object({ type: z.literal("custom") })),
+  namespace: NamespaceTool$inboundSchema.and(
+    z.object({ type: z.literal("namespace") }),
+  ),
+});
+
+export function openResponsesResultToolUnionFromJSON(
+  jsonString: string,
+): SafeParseResult<OpenResponsesResultToolUnion, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OpenResponsesResultToolUnion$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OpenResponsesResultToolUnion"),
+  );
+}
+
+/** @internal */
+export const InputTokensDetails$inboundSchema: z.ZodType<
+  InputTokensDetails,
+  unknown
+> = z.object({
+  cache_write_tokens: z.nullable(z.int()).optional(),
+  cached_tokens: z.int(),
+}).transform((v) => {
+  return remap$(v, {
+    "cache_write_tokens": "cacheWriteTokens",
+    "cached_tokens": "cachedTokens",
+  });
+});
+
+export function inputTokensDetailsFromJSON(
+  jsonString: string,
+): SafeParseResult<InputTokensDetails, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => InputTokensDetails$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("InputTokensDetails"),
+  );
+}
+
+/** @internal */
+export const OutputTokensDetails$inboundSchema: z.ZodType<
+  OutputTokensDetails,
+  unknown
+> = z.object({
+  reasoning_tokens: z.int().nullish(),
+}).transform((v) => {
+  return remap$(v, {
+    "reasoning_tokens": "reasoningTokens",
+  });
+});
+
+export function outputTokensDetailsFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputTokensDetails, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputTokensDetails$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputTokensDetails"),
+  );
+}
+
+/** @internal */
+export const UsageCostDetails$inboundSchema: z.ZodType<
+  UsageCostDetails,
+  unknown
+> = z.object({
+  server_tool_cost: z.nullable(z.number()).optional(),
+  upstream_inference_cost: z.nullable(z.number()).optional(),
+  upstream_inference_input_cost: z.number(),
+  upstream_inference_output_cost: z.number(),
+}).transform((v) => {
+  return remap$(v, {
+    "server_tool_cost": "serverToolCost",
+    "upstream_inference_cost": "upstreamInferenceCost",
+    "upstream_inference_input_cost": "upstreamInferenceInputCost",
+    "upstream_inference_output_cost": "upstreamInferenceOutputCost",
+  });
+});
+
+export function usageCostDetailsFromJSON(
+  jsonString: string,
+): SafeParseResult<UsageCostDetails, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => UsageCostDetails$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("UsageCostDetails"),
+  );
+}
+
+/** @internal */
+export const Usage$inboundSchema: z.ZodType<Usage, unknown> = z.object({
+  input_tokens: z.int(),
+  input_tokens_details: z.lazy(() => InputTokensDetails$inboundSchema).nullish(),
+  output_tokens: z.int(),
+  output_tokens_details: z.lazy(() => OutputTokensDetails$inboundSchema).nullish(),
+  total_tokens: z.int(),
+  cost: z.nullable(z.number()).optional(),
+  cost_details: z.lazy(() => UsageCostDetails$inboundSchema).optional(),
+  is_byok: z.boolean().optional(),
+  server_tool_use_details: z.nullable(ServerToolUseDetails$inboundSchema)
+    .optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "input_tokens": "inputTokens",
+    "input_tokens_details": "inputTokensDetails",
+    "output_tokens": "outputTokens",
+    "output_tokens_details": "outputTokensDetails",
+    "total_tokens": "totalTokens",
+    "cost_details": "costDetails",
+    "is_byok": "isByok",
+    "server_tool_use_details": "serverToolUseDetails",
+  });
+});
+
+export function usageFromJSON(
+  jsonString: string,
+): SafeParseResult<Usage, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => Usage$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("Usage"),
+  );
+}
+
+/** @internal */
+export const OpenResponsesResult$inboundSchema: z.ZodType<
+  OpenResponsesResult,
+  unknown
+> = z.object({
+  background: z.nullable(z.boolean()).optional(),
+  completed_at: z.nullable(z.int()).optional().default(null),
+  created_at: z.int(),
+  error: z.nullable(OpenResponsesErrorField$inboundSchema).optional().default(null),
+  frequency_penalty: z.nullable(z.number()).optional().default(null),
+  id: z.string(),
+  incomplete_details: z.nullable(IncompleteDetails$inboundSchema).optional().default(null),
+  instructions: z.nullable(BaseInputsUnion$inboundSchema).optional().default(null),
+  max_output_tokens: z.nullable(z.int()).optional(),
+  max_tool_calls: z.nullable(z.int()).optional(),
+  metadata: z.nullable(z.record(z.string(), z.string())).optional().default(null),
+  model: z.string(),
+  object: OpenResponsesResultObject$inboundSchema,
+  output: z.array(OutputItems$inboundSchema),
+  output_text: z.string().optional(),
+  parallel_tool_calls: z.boolean().nullish(),
+  presence_penalty: z.nullable(z.number()).optional().default(null),
+  previous_response_id: z.nullable(z.string()).optional(),
+  prompt: z.nullable(StoredPromptTemplate$inboundSchema).optional(),
+  prompt_cache_key: z.nullable(z.string()).optional(),
+  prompt_cache_options: z.nullable(PromptCacheOptions$inboundSchema).optional(),
+  reasoning: z.nullable(BaseReasoningConfig$inboundSchema).optional(),
+  safety_identifier: z.nullable(z.string()).optional(),
+  service_tier: z.nullable(z.string()).optional(),
+  status: OpenAIResponsesResponseStatus$inboundSchema,
+  store: z.boolean().nullish(),
+  temperature: z.nullable(z.number()).optional().default(null),
+  text: TextExtendedConfig$inboundSchema.nullish(),
+  tool_choice: OpenAIResponsesToolChoiceUnion$inboundSchema.nullish(),
+  tools: z.array(discriminatedUnion("type", {
+    function: z.lazy(() => OpenResponsesResultToolFunction$inboundSchema),
+    web_search_preview: PreviewWebSearchServerTool$inboundSchema.and(
+      z.object({ type: z.literal("web_search_preview") }),
+    ),
+    web_search_preview_2025_03_11:
+      Preview20250311WebSearchServerTool$inboundSchema.and(
+        z.object({ type: z.literal("web_search_preview_2025_03_11") }),
+      ),
+    web_search: LegacyWebSearchServerTool$inboundSchema.and(
+      z.object({ type: z.literal("web_search") }),
+    ),
+    web_search_2025_08_26: WebSearchServerTool$inboundSchema.and(
+      z.object({ type: z.literal("web_search_2025_08_26") }),
+    ),
+    file_search: FileSearchServerTool$inboundSchema.and(
+      z.object({ type: z.literal("file_search") }),
+    ),
+    computer_use_preview: ComputerUseServerTool$inboundSchema.and(
+      z.object({ type: z.literal("computer_use_preview") }),
+    ),
+    code_interpreter: CodeInterpreterServerTool$inboundSchema.and(
+      z.object({ type: z.literal("code_interpreter") }),
+    ),
+    mcp: McpServerTool$inboundSchema.and(z.object({ type: z.literal("mcp") })),
+    image_generation: ImageGenerationServerTool$inboundSchema.and(
+      z.object({ type: z.literal("image_generation") }),
+    ),
+    local_shell: LocalShellTool$inboundSchema.and(
+      z.object({ type: z.literal("local_shell") }),
+    ),
+    shell: ShellServerTool$inboundSchema.and(
+      z.object({ type: z.literal("shell") }),
+    ),
+    apply_patch: ApplyPatchServerTool$inboundSchema.and(
+      z.object({ type: z.literal("apply_patch") }),
+    ),
+    custom: CustomTool$inboundSchema.and(
+      z.object({ type: z.literal("custom") }),
+    ),
+    namespace: NamespaceTool$inboundSchema.and(
+      z.object({ type: z.literal("namespace") }),
+    ),
+  })).nullish(),
+  top_logprobs: z.nullable(z.int()).optional(),
+  top_p: z.nullable(z.number()).optional().default(null),
+  truncation: z.nullable(Truncation$inboundSchema).optional(),
+  usage: z.nullable(z.lazy(() => Usage$inboundSchema)).optional(),
+  user: z.nullable(z.string()).optional(),
+  alignment: Alignment$inboundSchema.optional(),
+  error_type: ApiErrorType$inboundSchema.optional(),
+  melara_metadata: MelaraMetadata$inboundSchema.optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "completed_at": "completedAt",
+    "created_at": "createdAt",
+    "frequency_penalty": "frequencyPenalty",
+    "incomplete_details": "incompleteDetails",
+    "max_output_tokens": "maxOutputTokens",
+    "max_tool_calls": "maxToolCalls",
+    "output_text": "outputText",
+    "parallel_tool_calls": "parallelToolCalls",
+    "presence_penalty": "presencePenalty",
+    "previous_response_id": "previousResponseId",
+    "prompt_cache_key": "promptCacheKey",
+    "prompt_cache_options": "promptCacheOptions",
+    "safety_identifier": "safetyIdentifier",
+    "service_tier": "serviceTier",
+    "tool_choice": "toolChoice",
+    "top_logprobs": "topLogprobs",
+    "top_p": "topP",
+    "error_type": "errorType",
+    "melara_metadata": "melaraMetadata",
+  });
+});
+
+export function openResponsesResultFromJSON(
+  jsonString: string,
+): SafeParseResult<OpenResponsesResult, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OpenResponsesResult$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OpenResponsesResult"),
+  );
+}

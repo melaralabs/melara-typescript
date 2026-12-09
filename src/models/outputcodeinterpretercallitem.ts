@@ -1,0 +1,236 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import {
+  collectExtraKeys as collectExtraKeys$,
+  safeParse,
+} from "../lib/schemas.js";
+import * as discriminatedUnionTypes from "../types/discriminatedUnion.js";
+import { discriminatedUnion } from "../types/discriminatedUnion.js";
+import * as openEnums from "../types/enums.js";
+import { ClosedEnum, OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  CodeInterpreterFileOutput,
+  CodeInterpreterFileOutput$inboundSchema,
+  CodeInterpreterFileOutput$Outbound,
+  CodeInterpreterFileOutput$outboundSchema,
+} from "./codeinterpreterfileoutput.js";
+import {
+  CodeInterpreterImageOutput,
+  CodeInterpreterImageOutput$inboundSchema,
+  CodeInterpreterImageOutput$Outbound,
+  CodeInterpreterImageOutput$outboundSchema,
+} from "./codeinterpreterimageoutput.js";
+import {
+  CodeInterpreterLogsOutput,
+  CodeInterpreterLogsOutput$inboundSchema,
+  CodeInterpreterLogsOutput$Outbound,
+  CodeInterpreterLogsOutput$outboundSchema,
+} from "./codeinterpreterlogsoutput.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type OutputCodeInterpreterCallItemOutput =
+  | CodeInterpreterFileOutput
+  | CodeInterpreterImageOutput
+  | CodeInterpreterLogsOutput
+  | discriminatedUnionTypes.Unknown<"type">;
+
+export const OutputCodeInterpreterCallItemStatus = {
+  InProgress: "in_progress",
+  Completed: "completed",
+  Incomplete: "incomplete",
+  Interpreting: "interpreting",
+  Failed: "failed",
+} as const;
+export type OutputCodeInterpreterCallItemStatus = OpenEnum<
+  typeof OutputCodeInterpreterCallItemStatus
+>;
+
+export const OutputCodeInterpreterCallItemType = {
+  CodeInterpreterCall: "code_interpreter_call",
+} as const;
+export type OutputCodeInterpreterCallItemType = ClosedEnum<
+  typeof OutputCodeInterpreterCallItemType
+>;
+
+/**
+ * A code interpreter execution call with outputs
+ */
+export type OutputCodeInterpreterCallItem = {
+  code?: string | null | undefined;
+  containerId?: string | undefined;
+  id: string;
+  outputs?:
+    | Array<
+      | CodeInterpreterFileOutput
+      | CodeInterpreterImageOutput
+      | CodeInterpreterLogsOutput
+      | discriminatedUnionTypes.Unknown<"type">
+    >
+    | null
+    | undefined;
+  status: OutputCodeInterpreterCallItemStatus;
+  type: OutputCodeInterpreterCallItemType;
+  additionalProperties?: { [k: string]: any } | undefined;
+};
+
+/** @internal */
+export const OutputCodeInterpreterCallItemOutput$inboundSchema: z.ZodType<
+  OutputCodeInterpreterCallItemOutput,
+  unknown
+> = discriminatedUnion("type", {
+  file: CodeInterpreterFileOutput$inboundSchema,
+  image: CodeInterpreterImageOutput$inboundSchema,
+  logs: CodeInterpreterLogsOutput$inboundSchema,
+});
+/** @internal */
+export type OutputCodeInterpreterCallItemOutput$Outbound =
+  | CodeInterpreterFileOutput$Outbound
+  | CodeInterpreterImageOutput$Outbound
+  | CodeInterpreterLogsOutput$Outbound;
+
+/** @internal */
+export const OutputCodeInterpreterCallItemOutput$outboundSchema: z.ZodType<
+  OutputCodeInterpreterCallItemOutput$Outbound,
+  OutputCodeInterpreterCallItemOutput
+> = z.union([
+  CodeInterpreterFileOutput$outboundSchema,
+  CodeInterpreterImageOutput$outboundSchema,
+  CodeInterpreterLogsOutput$outboundSchema,
+]);
+
+export function outputCodeInterpreterCallItemOutputToJSON(
+  outputCodeInterpreterCallItemOutput: OutputCodeInterpreterCallItemOutput,
+): string {
+  return JSON.stringify(
+    OutputCodeInterpreterCallItemOutput$outboundSchema.parse(
+      outputCodeInterpreterCallItemOutput,
+    ),
+  );
+}
+export function outputCodeInterpreterCallItemOutputFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputCodeInterpreterCallItemOutput, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) =>
+      OutputCodeInterpreterCallItemOutput$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputCodeInterpreterCallItemOutput"),
+  );
+}
+
+/** @internal */
+export const OutputCodeInterpreterCallItemStatus$inboundSchema: z.ZodType<
+  OutputCodeInterpreterCallItemStatus,
+  unknown
+> = openEnums.inboundSchema(OutputCodeInterpreterCallItemStatus);
+/** @internal */
+export const OutputCodeInterpreterCallItemStatus$outboundSchema: z.ZodType<
+  string,
+  OutputCodeInterpreterCallItemStatus
+> = openEnums.outboundSchema(OutputCodeInterpreterCallItemStatus);
+
+/** @internal */
+export const OutputCodeInterpreterCallItemType$inboundSchema: z.ZodEnum<
+  typeof OutputCodeInterpreterCallItemType
+> = z.enum(OutputCodeInterpreterCallItemType);
+/** @internal */
+export const OutputCodeInterpreterCallItemType$outboundSchema: z.ZodEnum<
+  typeof OutputCodeInterpreterCallItemType
+> = OutputCodeInterpreterCallItemType$inboundSchema;
+
+/** @internal */
+export const OutputCodeInterpreterCallItem$inboundSchema: z.ZodType<
+  OutputCodeInterpreterCallItem,
+  unknown
+> = collectExtraKeys$(
+  z.object({
+    code: z.nullable(z.string()).optional(),
+    container_id: z.string().optional(),
+    id: z.string(),
+    outputs: z.nullable(
+      z.array(
+        discriminatedUnion("type", {
+          file: CodeInterpreterFileOutput$inboundSchema,
+          image: CodeInterpreterImageOutput$inboundSchema,
+          logs: CodeInterpreterLogsOutput$inboundSchema,
+        }),
+      ),
+    ).optional(),
+    status: OutputCodeInterpreterCallItemStatus$inboundSchema,
+    type: OutputCodeInterpreterCallItemType$inboundSchema,
+  }).catchall(z.any()),
+  "additionalProperties",
+  true,
+).transform((v) => {
+  return remap$(v, {
+    "container_id": "containerId",
+  });
+});
+/** @internal */
+export type OutputCodeInterpreterCallItem$Outbound = {
+  code?: string | null | undefined;
+  container_id?: string | undefined;
+  id: string;
+  outputs?:
+    | Array<
+      | CodeInterpreterFileOutput$Outbound
+      | CodeInterpreterImageOutput$Outbound
+      | CodeInterpreterLogsOutput$Outbound
+    >
+    | null
+    | undefined;
+  status: string;
+  type: string;
+  [additionalProperties: string]: unknown;
+};
+
+/** @internal */
+export const OutputCodeInterpreterCallItem$outboundSchema: z.ZodType<
+  OutputCodeInterpreterCallItem$Outbound,
+  OutputCodeInterpreterCallItem
+> = z.object({
+  code: z.nullable(z.string()).optional(),
+  containerId: z.string().optional(),
+  id: z.string(),
+  outputs: z.nullable(
+    z.array(
+      z.union([
+        CodeInterpreterFileOutput$outboundSchema,
+        CodeInterpreterImageOutput$outboundSchema,
+        CodeInterpreterLogsOutput$outboundSchema,
+      ]),
+    ),
+  ).optional(),
+  status: OutputCodeInterpreterCallItemStatus$outboundSchema,
+  type: OutputCodeInterpreterCallItemType$outboundSchema,
+  additionalProperties: z.record(z.string(), z.any()).optional(),
+}).transform((v) => {
+  return {
+    ...v.additionalProperties,
+    ...remap$(v, {
+      containerId: "container_id",
+      additionalProperties: null,
+    }),
+  };
+});
+
+export function outputCodeInterpreterCallItemToJSON(
+  outputCodeInterpreterCallItem: OutputCodeInterpreterCallItem,
+): string {
+  return JSON.stringify(
+    OutputCodeInterpreterCallItem$outboundSchema.parse(
+      outputCodeInterpreterCallItem,
+    ),
+  );
+}
+export function outputCodeInterpreterCallItemFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputCodeInterpreterCallItem, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputCodeInterpreterCallItem$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputCodeInterpreterCallItem"),
+  );
+}

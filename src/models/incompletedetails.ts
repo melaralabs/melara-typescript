@@ -1,0 +1,41 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const IncompleteDetailsReason = {
+  MaxOutputTokens: "max_output_tokens",
+  ContentFilter: "content_filter",
+} as const;
+export type IncompleteDetailsReason = OpenEnum<typeof IncompleteDetailsReason>;
+
+export type IncompleteDetails = {
+  reason?: IncompleteDetailsReason | undefined;
+};
+
+/** @internal */
+export const IncompleteDetailsReason$inboundSchema: z.ZodType<
+  IncompleteDetailsReason,
+  unknown
+> = openEnums.inboundSchema(IncompleteDetailsReason);
+
+/** @internal */
+export const IncompleteDetails$inboundSchema: z.ZodType<
+  IncompleteDetails,
+  unknown
+> = z.object({
+  reason: IncompleteDetailsReason$inboundSchema.optional(),
+});
+
+export function incompleteDetailsFromJSON(
+  jsonString: string,
+): SafeParseResult<IncompleteDetails, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => IncompleteDetails$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("IncompleteDetails"),
+  );
+}

@@ -1,0 +1,45 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import * as discriminatedUnionTypes from "../types/discriminatedUnion.js";
+import { discriminatedUnion } from "../types/discriminatedUnion.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  AlignmentAllowedCallRecord,
+  AlignmentAllowedCallRecord$inboundSchema,
+} from "./alignmentallowedcallrecord.js";
+import {
+  AlignmentBlockedCallRecord,
+  AlignmentBlockedCallRecord$inboundSchema,
+} from "./alignmentblockedcallrecord.js";
+import {
+  AlignmentUnavailableCallRecord,
+  AlignmentUnavailableCallRecord$inboundSchema,
+} from "./alignmentunavailablecallrecord.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type AlignmentCallRecord =
+  | AlignmentAllowedCallRecord
+  | AlignmentBlockedCallRecord
+  | AlignmentUnavailableCallRecord
+  | discriminatedUnionTypes.Unknown<"outcome">;
+
+/** @internal */
+export const AlignmentCallRecord$inboundSchema: z.ZodType<
+  AlignmentCallRecord,
+  unknown
+> = discriminatedUnion("outcome", {
+  allowed: AlignmentAllowedCallRecord$inboundSchema,
+  blocked: AlignmentBlockedCallRecord$inboundSchema,
+  unavailable: AlignmentUnavailableCallRecord$inboundSchema,
+});
+
+export function alignmentCallRecordFromJSON(
+  jsonString: string,
+): SafeParseResult<AlignmentCallRecord, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AlignmentCallRecord$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AlignmentCallRecord"),
+  );
+}

@@ -1,0 +1,95 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  ChatAudioOutput,
+  ChatAudioOutput$inboundSchema,
+} from "./chataudiooutput.js";
+import {
+  ChatStreamToolCall,
+  ChatStreamToolCall$inboundSchema,
+} from "./chatstreamtoolcall.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  ReasoningDetailUnion,
+  ReasoningDetailUnion$inboundSchema,
+} from "./reasoningdetailunion.js";
+
+/**
+ * The role of the message author
+ */
+export const ChatStreamDeltaRole = {
+  Assistant: "assistant",
+} as const;
+/**
+ * The role of the message author
+ */
+export type ChatStreamDeltaRole = ClosedEnum<typeof ChatStreamDeltaRole>;
+
+/**
+ * Delta changes in streaming response
+ */
+export type ChatStreamDelta = {
+  audio?: ChatAudioOutput | undefined;
+  /**
+   * Message content delta
+   */
+  content?: string | null | undefined;
+  /**
+   * Reasoning content delta
+   */
+  reasoning?: string | null | undefined;
+  /**
+   * Reasoning details for extended thinking models
+   */
+  reasoningDetails?: Array<ReasoningDetailUnion> | undefined;
+  /**
+   * Refusal message delta
+   */
+  refusal?: string | null | undefined;
+  /**
+   * The role of the message author
+   */
+  role?: ChatStreamDeltaRole | undefined;
+  /**
+   * Tool calls delta
+   */
+  toolCalls?: Array<ChatStreamToolCall> | undefined;
+};
+
+/** @internal */
+export const ChatStreamDeltaRole$inboundSchema: z.ZodEnum<
+  typeof ChatStreamDeltaRole
+> = z.enum(ChatStreamDeltaRole);
+
+/** @internal */
+export const ChatStreamDelta$inboundSchema: z.ZodType<
+  ChatStreamDelta,
+  unknown
+> = z.object({
+  audio: ChatAudioOutput$inboundSchema.optional(),
+  content: z.nullable(z.string()).optional(),
+  reasoning: z.nullable(z.string()).optional(),
+  reasoning_details: z.array(ReasoningDetailUnion$inboundSchema).optional(),
+  refusal: z.nullable(z.string()).optional(),
+  role: ChatStreamDeltaRole$inboundSchema.optional(),
+  tool_calls: z.array(ChatStreamToolCall$inboundSchema).optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "reasoning_details": "reasoningDetails",
+    "tool_calls": "toolCalls",
+  });
+});
+
+export function chatStreamDeltaFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatStreamDelta, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatStreamDelta$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatStreamDelta"),
+  );
+}

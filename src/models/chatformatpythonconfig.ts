@@ -1,0 +1,29 @@
+import * as z from "zod/v4";
+
+/**
+ * Python code response format
+ */
+export type ChatFormatPythonConfig = {
+  type: "python";
+};
+
+/** @internal */
+export type ChatFormatPythonConfig$Outbound = {
+  type: "python";
+};
+
+/** @internal */
+export const ChatFormatPythonConfig$outboundSchema: z.ZodType<
+  ChatFormatPythonConfig$Outbound,
+  ChatFormatPythonConfig
+> = z.object({
+  type: z.literal("python"),
+});
+
+export function chatFormatPythonConfigToJSON(
+  chatFormatPythonConfig: ChatFormatPythonConfig,
+): string {
+  return JSON.stringify(
+    ChatFormatPythonConfig$outboundSchema.parse(chatFormatPythonConfig),
+  );
+}

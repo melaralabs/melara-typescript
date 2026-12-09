@@ -1,0 +1,16 @@
+import * as z from "zod/v4";
+
+export type ImageConfig = string | number | Array<any>;
+
+/** @internal */
+export type ImageConfig$Outbound = string | number | Array<any>;
+
+/** @internal */
+export const ImageConfig$outboundSchema: z.ZodType<
+  ImageConfig$Outbound,
+  ImageConfig
+> = z.union([z.string(), z.number(), z.array(z.any())]);
+
+export function imageConfigToJSON(imageConfig: ImageConfig): string {
+  return JSON.stringify(ImageConfig$outboundSchema.parse(imageConfig));
+}

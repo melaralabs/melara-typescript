@@ -1,0 +1,281 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import {
+  ContentPartImage,
+  ContentPartImage$Outbound,
+  ContentPartImage$outboundSchema,
+} from "./contentpartimage.js";
+import {
+  TraceConfig,
+  TraceConfig$Outbound,
+  TraceConfig$outboundSchema,
+} from "./traceconfig.js";
+
+/**
+ * Normalized aspect ratio of the generated image. Providers clamp to their supported subset.
+ */
+export const ImageGenerationRequestAspectRatio = {
+  Eleven: "1:1",
+  Twelve: "1:2",
+  Fourteen: "1:4",
+  Eighteen: "1:8",
+  TwentyOne: "2:1",
+  TwentyThree: "2:3",
+  TwoDot351: "2.35:1",
+  ThirtyTwo: "3:2",
+  ThirtyFour: "3:4",
+  FortyOne: "4:1",
+  FortyThree: "4:3",
+  FortyFive: "4:5",
+  FiftyTwo: "5:2",
+  FiftyFour: "5:4",
+  FiftySeven: "5:7",
+  SeventyFive: "7:5",
+  EightyOne: "8:1",
+  NineHundredAndSixteen: "9:16",
+  OneHundredAndSixtyNine: "16:9",
+  NineHundredAndNineteenDot5: "9:19.5",
+  NineteenDot59: "19.5:9",
+  NineHundredAndTwenty: "9:20",
+  TwoHundredAndNine: "20:9",
+  NineHundredAndTwentyOne: "9:21",
+  TwoHundredAndNineteen: "21:9",
+  Auto: "auto",
+} as const;
+/**
+ * Normalized aspect ratio of the generated image. Providers clamp to their supported subset.
+ */
+export type ImageGenerationRequestAspectRatio = OpenEnum<
+  typeof ImageGenerationRequestAspectRatio
+>;
+
+/**
+ * Background treatment. `transparent` requires an output_format that supports alpha (png or webp).
+ */
+export const ImageGenerationRequestBackground = {
+  Auto: "auto",
+  Transparent: "transparent",
+  Opaque: "opaque",
+} as const;
+/**
+ * Background treatment. `transparent` requires an output_format that supports alpha (png or webp).
+ */
+export type ImageGenerationRequestBackground = OpenEnum<
+  typeof ImageGenerationRequestBackground
+>;
+
+/**
+ * Encoding of the returned image bytes. Most models produce raster formats (png, jpeg, webp). SVG is supported by vectorization models (e.g. Quiver) — the SVG markup is UTF-8 base64-encoded in `b64_json`.
+ */
+export const ImageGenerationRequestOutputFormat = {
+  Png: "png",
+  Jpeg: "jpeg",
+  Webp: "webp",
+  Svg: "svg",
+} as const;
+/**
+ * Encoding of the returned image bytes. Most models produce raster formats (png, jpeg, webp). SVG is supported by vectorization models (e.g. Quiver) — the SVG markup is UTF-8 base64-encoded in `b64_json`.
+ */
+export type ImageGenerationRequestOutputFormat = OpenEnum<
+  typeof ImageGenerationRequestOutputFormat
+>;
+
+/**
+ * Rendering quality. Providers without a quality knob ignore this.
+ */
+export const ImageGenerationRequestQuality = {
+  Auto: "auto",
+  Low: "low",
+  Medium: "medium",
+  High: "high",
+  Xhigh: "xhigh",
+  Max: "max",
+} as const;
+/**
+ * Rendering quality. Providers without a quality knob ignore this.
+ */
+export type ImageGenerationRequestQuality = OpenEnum<
+  typeof ImageGenerationRequestQuality
+>;
+
+/**
+ * Normalized resolution tier of the generated image. Concrete pixel dimensions are derived per-provider.
+ */
+export const ImageGenerationRequestResolution = {
+  FiveHundredAndTwelve: "512",
+  SevenHundredAndSixtyEight: "768",
+  OneK: "1K",
+  OneDot5K: "1.5K",
+  TwoK: "2K",
+  FourK: "4K",
+} as const;
+/**
+ * Normalized resolution tier of the generated image. Concrete pixel dimensions are derived per-provider.
+ */
+export type ImageGenerationRequestResolution = OpenEnum<
+  typeof ImageGenerationRequestResolution
+>;
+
+/**
+ * Image generation request input
+ */
+export type ImageGenerationRequest = {
+  /**
+   * Normalized aspect ratio of the generated image. Providers clamp to their supported subset.
+   */
+  aspectRatio?: ImageGenerationRequestAspectRatio | undefined;
+  /**
+   * Background treatment. `transparent` requires an output_format that supports alpha (png or webp).
+   */
+  background?: ImageGenerationRequestBackground | undefined;
+  /**
+   * Reference images to guide image-to-image generation, as base64 data URLs or HTTP(S) URLs.
+   */
+  inputReferences?: Array<ContentPartImage> | undefined;
+  /**
+   * The image generation model to use
+   */
+  model: string;
+  /**
+   * Upper bound on the number of images to generate (1-10). Providers may return fewer images, and providers that only support single-image generation reject n > 1.
+   */
+  n?: number | undefined;
+  /**
+   * Compression level (0-100) for webp/jpeg output. Ignored for png and by providers without a compression knob.
+   */
+  outputCompression?: number | undefined;
+  /**
+   * Encoding of the returned image bytes. Most models produce raster formats (png, jpeg, webp). SVG is supported by vectorization models (e.g. Quiver) — the SVG markup is UTF-8 base64-encoded in `b64_json`.
+   */
+  outputFormat?: ImageGenerationRequestOutputFormat | undefined;
+  /**
+   * Text description of the desired image
+   */
+  prompt: string;
+  /**
+   * Rendering quality. Providers without a quality knob ignore this.
+   */
+  quality?: ImageGenerationRequestQuality | undefined;
+  /**
+   * Normalized resolution tier of the generated image. Concrete pixel dimensions are derived per-provider.
+   */
+  resolution?: ImageGenerationRequestResolution | undefined;
+  /**
+   * If specified, the generation will sample deterministically, such that repeated requests with the same seed and parameters should return the same result. Determinism is not guaranteed for all providers.
+   */
+  seed?: number | undefined;
+  /**
+   * A unique identifier for grouping related requests (e.g., a conversation or agent workflow). Used for observability grouping in Broadcast and private logging; never sent to the provider. If provided in both the request body and the x-session-id header, the body value takes precedence. Maximum of 256 characters.
+   */
+  sessionId?: string | undefined;
+  /**
+   * Optional. A convenience shorthand for output dimensions — pass a tier ("2K", "4K") or explicit pixels ("2048x2048") and we normalize it to the right dimensions for the chosen provider. A tier size is equivalent to setting `resolution` and combines with `aspect_ratio`. An explicit pixel size is authoritative: a mismatched `resolution` or `aspect_ratio` alongside it is rejected with a 400.
+   */
+  size?: string | undefined;
+  /**
+   * If true, partial images are streamed as SSE events as they become available. Only supported by providers with native streaming (currently OpenAI). Non-streaming providers ignore this flag and return a buffered response.
+   */
+  stream?: boolean | undefined;
+  /**
+   * Metadata for observability and tracing. Known keys (trace_id, trace_name, span_name, generation_name, parent_span_id) have special handling. Additional keys are passed through as custom metadata to configured broadcast destinations.
+   */
+  trace?: TraceConfig | undefined;
+  /**
+   * A stable identifier for your end-users. Used to help detect and prevent abuse. Never sent to providers verbatim: for providers whose data policy requires user IDs, it is folded into a hashed, per-account upstream user identifier.
+   */
+  user?: string | undefined;
+  guardrails?: Array<string> | undefined;
+};
+
+/** @internal */
+export const ImageGenerationRequestAspectRatio$outboundSchema: z.ZodType<
+  string,
+  ImageGenerationRequestAspectRatio
+> = openEnums.outboundSchema(ImageGenerationRequestAspectRatio);
+
+/** @internal */
+export const ImageGenerationRequestBackground$outboundSchema: z.ZodType<
+  string,
+  ImageGenerationRequestBackground
+> = openEnums.outboundSchema(ImageGenerationRequestBackground);
+
+/** @internal */
+export const ImageGenerationRequestOutputFormat$outboundSchema: z.ZodType<
+  string,
+  ImageGenerationRequestOutputFormat
+> = openEnums.outboundSchema(ImageGenerationRequestOutputFormat);
+
+/** @internal */
+export const ImageGenerationRequestQuality$outboundSchema: z.ZodType<
+  string,
+  ImageGenerationRequestQuality
+> = openEnums.outboundSchema(ImageGenerationRequestQuality);
+
+/** @internal */
+export const ImageGenerationRequestResolution$outboundSchema: z.ZodType<
+  string,
+  ImageGenerationRequestResolution
+> = openEnums.outboundSchema(ImageGenerationRequestResolution);
+
+/** @internal */
+export type ImageGenerationRequest$Outbound = {
+  aspect_ratio?: string | undefined;
+  background?: string | undefined;
+  input_references?: Array<ContentPartImage$Outbound> | undefined;
+  model: string;
+  n?: number | undefined;
+  output_compression?: number | undefined;
+  output_format?: string | undefined;
+  prompt: string;
+  quality?: string | undefined;
+  resolution?: string | undefined;
+  seed?: number | undefined;
+  session_id?: string | undefined;
+  size?: string | undefined;
+  stream?: boolean | undefined;
+  trace?: TraceConfig$Outbound | undefined;
+  user?: string | undefined;
+  guardrails?: Array<string> | undefined;
+};
+
+/** @internal */
+export const ImageGenerationRequest$outboundSchema: z.ZodType<
+  ImageGenerationRequest$Outbound,
+  ImageGenerationRequest
+> = z.object({
+  aspectRatio: ImageGenerationRequestAspectRatio$outboundSchema.optional(),
+  background: ImageGenerationRequestBackground$outboundSchema.optional(),
+  inputReferences: z.array(ContentPartImage$outboundSchema).optional(),
+  model: z.string(),
+  n: z.int().optional(),
+  outputCompression: z.int().optional(),
+  outputFormat: ImageGenerationRequestOutputFormat$outboundSchema.optional(),
+  prompt: z.string(),
+  quality: ImageGenerationRequestQuality$outboundSchema.optional(),
+  resolution: ImageGenerationRequestResolution$outboundSchema.optional(),
+  seed: z.int().optional(),
+  sessionId: z.string().optional(),
+  size: z.string().optional(),
+  stream: z.boolean().optional(),
+  trace: TraceConfig$outboundSchema.optional(),
+  guardrails: z.array(z.string()).optional(),
+  user: z.string().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    aspectRatio: "aspect_ratio",
+    inputReferences: "input_references",
+    outputCompression: "output_compression",
+    outputFormat: "output_format",
+    sessionId: "session_id",
+  });
+});
+
+export function imageGenerationRequestToJSON(
+  imageGenerationRequest: ImageGenerationRequest,
+): string {
+  return JSON.stringify(
+    ImageGenerationRequest$outboundSchema.parse(imageGenerationRequest),
+  );
+}

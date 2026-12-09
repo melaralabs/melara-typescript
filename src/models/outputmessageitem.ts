@@ -1,0 +1,225 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import * as discriminatedUnionTypes from "../types/discriminatedUnion.js";
+import { discriminatedUnion } from "../types/discriminatedUnion.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  OpenAIResponsesRefusalContent,
+  OpenAIResponsesRefusalContent$inboundSchema,
+} from "./openairesponsesrefusalcontent.js";
+import {
+  ResponseOutputText,
+  ResponseOutputText$inboundSchema,
+} from "./responseoutputtext.js";
+
+export type OutputMessageItemContent =
+  | ResponseOutputText
+  | OpenAIResponsesRefusalContent
+  | discriminatedUnionTypes.Unknown<"type">;
+
+export const OutputMessageItemPhaseFinalAnswer = {
+  FinalAnswer: "final_answer",
+} as const;
+export type OutputMessageItemPhaseFinalAnswer = ClosedEnum<
+  typeof OutputMessageItemPhaseFinalAnswer
+>;
+
+export const OutputMessageItemPhaseCommentary = {
+  Commentary: "commentary",
+} as const;
+export type OutputMessageItemPhaseCommentary = ClosedEnum<
+  typeof OutputMessageItemPhaseCommentary
+>;
+
+/**
+ * The phase of an assistant message. Use `commentary` for an intermediate assistant message and `final_answer` for the final assistant message. For follow-up requests with models like `gpt-5.3-codex` and later, preserve and resend phase on all assistant messages. Omitting it can degrade performance. Not used for user messages.
+ */
+export type OutputMessageItemPhaseUnion =
+  | OutputMessageItemPhaseCommentary
+  | OutputMessageItemPhaseFinalAnswer;
+
+export const OutputMessageItemRole = {
+  Assistant: "assistant",
+} as const;
+export type OutputMessageItemRole = ClosedEnum<typeof OutputMessageItemRole>;
+
+export const OutputMessageItemStatusInProgress = {
+  InProgress: "in_progress",
+} as const;
+export type OutputMessageItemStatusInProgress = ClosedEnum<
+  typeof OutputMessageItemStatusInProgress
+>;
+
+export const OutputMessageItemStatusIncomplete = {
+  Incomplete: "incomplete",
+} as const;
+export type OutputMessageItemStatusIncomplete = ClosedEnum<
+  typeof OutputMessageItemStatusIncomplete
+>;
+
+export const OutputMessageItemStatusCompleted = {
+  Completed: "completed",
+} as const;
+export type OutputMessageItemStatusCompleted = ClosedEnum<
+  typeof OutputMessageItemStatusCompleted
+>;
+
+export type OutputMessageItemStatusUnion =
+  | OutputMessageItemStatusCompleted
+  | OutputMessageItemStatusIncomplete
+  | OutputMessageItemStatusInProgress;
+
+/**
+ * An output message item
+ */
+export type OutputMessageItem = {
+  content: Array<
+    | ResponseOutputText
+    | OpenAIResponsesRefusalContent
+    | discriminatedUnionTypes.Unknown<"type">
+  >;
+  id: string;
+  /**
+   * The phase of an assistant message. Use `commentary` for an intermediate assistant message and `final_answer` for the final assistant message. For follow-up requests with models like `gpt-5.3-codex` and later, preserve and resend phase on all assistant messages. Omitting it can degrade performance. Not used for user messages.
+   */
+  phase?:
+    | OutputMessageItemPhaseCommentary
+    | OutputMessageItemPhaseFinalAnswer
+    | null
+    | undefined;
+  role: OutputMessageItemRole;
+  status?:
+    | OutputMessageItemStatusCompleted
+    | OutputMessageItemStatusIncomplete
+    | OutputMessageItemStatusInProgress
+    | undefined;
+  type: "message";
+};
+
+/** @internal */
+export const OutputMessageItemContent$inboundSchema: z.ZodType<
+  OutputMessageItemContent,
+  unknown
+> = discriminatedUnion("type", {
+  output_text: ResponseOutputText$inboundSchema,
+  refusal: OpenAIResponsesRefusalContent$inboundSchema,
+});
+
+export function outputMessageItemContentFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputMessageItemContent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputMessageItemContent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputMessageItemContent"),
+  );
+}
+
+/** @internal */
+export const OutputMessageItemPhaseFinalAnswer$inboundSchema: z.ZodEnum<
+  typeof OutputMessageItemPhaseFinalAnswer
+> = z.enum(OutputMessageItemPhaseFinalAnswer);
+
+/** @internal */
+export const OutputMessageItemPhaseCommentary$inboundSchema: z.ZodEnum<
+  typeof OutputMessageItemPhaseCommentary
+> = z.enum(OutputMessageItemPhaseCommentary);
+
+/** @internal */
+export const OutputMessageItemPhaseUnion$inboundSchema: z.ZodType<
+  OutputMessageItemPhaseUnion,
+  unknown
+> = z.union([
+  OutputMessageItemPhaseCommentary$inboundSchema,
+  OutputMessageItemPhaseFinalAnswer$inboundSchema,
+]);
+
+export function outputMessageItemPhaseUnionFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputMessageItemPhaseUnion, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputMessageItemPhaseUnion$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputMessageItemPhaseUnion"),
+  );
+}
+
+/** @internal */
+export const OutputMessageItemRole$inboundSchema: z.ZodEnum<
+  typeof OutputMessageItemRole
+> = z.enum(OutputMessageItemRole);
+
+/** @internal */
+export const OutputMessageItemStatusInProgress$inboundSchema: z.ZodEnum<
+  typeof OutputMessageItemStatusInProgress
+> = z.enum(OutputMessageItemStatusInProgress);
+
+/** @internal */
+export const OutputMessageItemStatusIncomplete$inboundSchema: z.ZodEnum<
+  typeof OutputMessageItemStatusIncomplete
+> = z.enum(OutputMessageItemStatusIncomplete);
+
+/** @internal */
+export const OutputMessageItemStatusCompleted$inboundSchema: z.ZodEnum<
+  typeof OutputMessageItemStatusCompleted
+> = z.enum(OutputMessageItemStatusCompleted);
+
+/** @internal */
+export const OutputMessageItemStatusUnion$inboundSchema: z.ZodType<
+  OutputMessageItemStatusUnion,
+  unknown
+> = z.union([
+  OutputMessageItemStatusCompleted$inboundSchema,
+  OutputMessageItemStatusIncomplete$inboundSchema,
+  OutputMessageItemStatusInProgress$inboundSchema,
+]);
+
+export function outputMessageItemStatusUnionFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputMessageItemStatusUnion, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputMessageItemStatusUnion$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputMessageItemStatusUnion"),
+  );
+}
+
+/** @internal */
+export const OutputMessageItem$inboundSchema: z.ZodType<
+  OutputMessageItem,
+  unknown
+> = z.object({
+  content: z.array(
+    discriminatedUnion("type", {
+      output_text: ResponseOutputText$inboundSchema,
+      refusal: OpenAIResponsesRefusalContent$inboundSchema,
+    }),
+  ),
+  id: z.string(),
+  phase: z.nullable(
+    z.union([
+      OutputMessageItemPhaseCommentary$inboundSchema,
+      OutputMessageItemPhaseFinalAnswer$inboundSchema,
+    ]),
+  ).optional(),
+  role: OutputMessageItemRole$inboundSchema,
+  status: z.union([
+    OutputMessageItemStatusCompleted$inboundSchema,
+    OutputMessageItemStatusIncomplete$inboundSchema,
+    OutputMessageItemStatusInProgress$inboundSchema,
+  ]).optional(),
+  type: z.literal("message"),
+});
+
+export function outputMessageItemFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputMessageItem, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputMessageItem$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputMessageItem"),
+  );
+}

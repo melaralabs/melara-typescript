@@ -1,0 +1,29 @@
+import * as z from "zod/v4";
+
+/**
+ * JSON object response format
+ */
+export type ChatFormatJsonObjectConfig = {
+  type: "json_object";
+};
+
+/** @internal */
+export type ChatFormatJsonObjectConfig$Outbound = {
+  type: "json_object";
+};
+
+/** @internal */
+export const ChatFormatJsonObjectConfig$outboundSchema: z.ZodType<
+  ChatFormatJsonObjectConfig$Outbound,
+  ChatFormatJsonObjectConfig
+> = z.object({
+  type: z.literal("json_object"),
+});
+
+export function chatFormatJsonObjectConfigToJSON(
+  chatFormatJsonObjectConfig: ChatFormatJsonObjectConfig,
+): string {
+  return JSON.stringify(
+    ChatFormatJsonObjectConfig$outboundSchema.parse(chatFormatJsonObjectConfig),
+  );
+}

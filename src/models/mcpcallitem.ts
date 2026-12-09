@@ -1,0 +1,66 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { ClosedEnum } from "../types/enums.js";
+import {
+  McpToolCallError,
+  McpToolCallError$Outbound,
+  McpToolCallError$outboundSchema,
+} from "./mcptoolcallerror.js";
+
+export const McpCallItemType = {
+  McpCall: "mcp_call",
+} as const;
+export type McpCallItemType = ClosedEnum<typeof McpCallItemType>;
+
+/**
+ * An MCP tool call with its output or error
+ */
+export type McpCallItem = {
+  arguments: string;
+  /**
+   * Error from an MCP tool call, either a plain message or a structured error
+   */
+  error?: McpToolCallError | null | undefined;
+  id: string;
+  name: string;
+  output?: string | null | undefined;
+  serverLabel: string;
+  type: McpCallItemType;
+};
+
+/** @internal */
+export const McpCallItemType$outboundSchema: z.ZodEnum<typeof McpCallItemType> =
+  z.enum(McpCallItemType);
+
+/** @internal */
+export type McpCallItem$Outbound = {
+  arguments: string;
+  error?: McpToolCallError$Outbound | null | undefined;
+  id: string;
+  name: string;
+  output?: string | null | undefined;
+  server_label: string;
+  type: string;
+};
+
+/** @internal */
+export const McpCallItem$outboundSchema: z.ZodType<
+  McpCallItem$Outbound,
+  McpCallItem
+> = z.object({
+  arguments: z.string(),
+  error: z.nullable(McpToolCallError$outboundSchema).optional(),
+  id: z.string(),
+  name: z.string(),
+  output: z.nullable(z.string()).optional(),
+  serverLabel: z.string(),
+  type: McpCallItemType$outboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    serverLabel: "server_label",
+  });
+});
+
+export function mcpCallItemToJSON(mcpCallItem: McpCallItem): string {
+  return JSON.stringify(McpCallItem$outboundSchema.parse(mcpCallItem));
+}

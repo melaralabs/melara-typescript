@@ -1,0 +1,296 @@
+{
+  "name": "@melara/sdk",
+  "version": "0.1.7",
+  "author": "Melara",
+  "homepage": "https://github.com/melaralabs/melara-typescript#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/melaralabs/melara-typescript.git"
+  },
+  "bugs": {
+    "url": "https://github.com/melaralabs/melara-typescript/issues"
+  },
+  "description": "Typed Melara inference client with streaming and tool orchestration.",
+  "keywords": [
+    "melara",
+    "sdk",
+    "typescript",
+    "api",
+    "client",
+    "library",
+    "rest",
+    "http",
+    "agent",
+    "ai",
+    "models",
+    "llm"
+  ],
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.22.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./esm/index.js",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./esm/index.d.ts",
+      "default": "./esm/index.js"
+    },
+    "./package.json": "./package.json",
+    "./types": {
+      "source": "./src/types/index.ts",
+      "types": "./esm/types/index.d.ts",
+      "default": "./esm/types/index.js"
+    },
+    "./types.js": {
+      "source": "./src/types/index.ts",
+      "types": "./esm/types/index.d.ts",
+      "default": "./esm/types/index.js"
+    },
+    "./core": {
+      "source": "./src/core.ts",
+      "types": "./esm/core.d.ts",
+      "default": "./esm/core.js"
+    },
+    "./core.js": {
+      "source": "./src/core.ts",
+      "types": "./esm/core.d.ts",
+      "default": "./esm/core.js"
+    },
+    "./testing": {
+      "source": "./src/testing/index.ts",
+      "types": "./esm/testing/index.d.ts",
+      "default": "./esm/testing/index.js"
+    },
+    "./testing.js": {
+      "source": "./src/testing/index.ts",
+      "types": "./esm/testing/index.d.ts",
+      "default": "./esm/testing/index.js"
+    },
+    "./models/errors": {
+      "source": "./src/models/errors/index.ts",
+      "types": "./esm/models/errors/index.d.ts",
+      "default": "./esm/models/errors/index.js"
+    },
+    "./models/errors.js": {
+      "source": "./src/models/errors/index.ts",
+      "types": "./esm/models/errors/index.d.ts",
+      "default": "./esm/models/errors/index.js"
+    },
+    "./models": {
+      "source": "./src/public-models.ts",
+      "types": "./esm/public-models.d.ts",
+      "default": "./esm/public-models.js"
+    },
+    "./models.js": {
+      "source": "./src/public-models.ts",
+      "types": "./esm/public-models.d.ts",
+      "default": "./esm/public-models.js"
+    },
+    "./models/operations": {
+      "source": "./src/public-operations.ts",
+      "types": "./esm/public-operations.d.ts",
+      "default": "./esm/public-operations.js"
+    },
+    "./models/operations.js": {
+      "source": "./src/public-operations.ts",
+      "types": "./esm/public-operations.d.ts",
+      "default": "./esm/public-operations.js"
+    },
+    "./lib/tool": {
+      "source": "./src/lib/tool.ts",
+      "types": "./esm/lib/tool.d.ts",
+      "default": "./esm/lib/tool.js"
+    },
+    "./lib/tool.js": {
+      "source": "./src/lib/tool.ts",
+      "types": "./esm/lib/tool.d.ts",
+      "default": "./esm/lib/tool.js"
+    },
+    "./lib/tool-types": {
+      "source": "./src/lib/tool-types.ts",
+      "types": "./esm/lib/tool-types.d.ts",
+      "default": "./esm/lib/tool-types.js"
+    },
+    "./lib/tool-types.js": {
+      "source": "./src/lib/tool-types.ts",
+      "types": "./esm/lib/tool-types.d.ts",
+      "default": "./esm/lib/tool-types.js"
+    },
+    "./lib/stop-conditions": {
+      "source": "./src/lib/stop-conditions.ts",
+      "types": "./esm/lib/stop-conditions.d.ts",
+      "default": "./esm/lib/stop-conditions.js"
+    },
+    "./lib/stop-conditions.js": {
+      "source": "./src/lib/stop-conditions.ts",
+      "types": "./esm/lib/stop-conditions.d.ts",
+      "default": "./esm/lib/stop-conditions.js"
+    },
+    "./lib/model-result": {
+      "source": "./src/lib/model-result.ts",
+      "types": "./esm/lib/model-result.d.ts",
+      "default": "./esm/lib/model-result.js"
+    },
+    "./lib/model-result.js": {
+      "source": "./src/lib/model-result.ts",
+      "types": "./esm/lib/model-result.d.ts",
+      "default": "./esm/lib/model-result.js"
+    },
+    "./lib/conversation-state": {
+      "source": "./src/lib/conversation-state.ts",
+      "types": "./esm/lib/conversation-state.d.ts",
+      "default": "./esm/lib/conversation-state.js"
+    },
+    "./lib/conversation-state.js": {
+      "source": "./src/lib/conversation-state.ts",
+      "types": "./esm/lib/conversation-state.d.ts",
+      "default": "./esm/lib/conversation-state.js"
+    },
+    "./lib/anthropic-compat": {
+      "source": "./src/lib/anthropic-compat.ts",
+      "types": "./esm/lib/anthropic-compat.d.ts",
+      "default": "./esm/lib/anthropic-compat.js"
+    },
+    "./lib/anthropic-compat.js": {
+      "source": "./src/lib/anthropic-compat.ts",
+      "types": "./esm/lib/anthropic-compat.d.ts",
+      "default": "./esm/lib/anthropic-compat.js"
+    },
+    "./lib/chat-compat": {
+      "source": "./src/lib/chat-compat.ts",
+      "types": "./esm/lib/chat-compat.d.ts",
+      "default": "./esm/lib/chat-compat.js"
+    },
+    "./lib/chat-compat.js": {
+      "source": "./src/lib/chat-compat.ts",
+      "types": "./esm/lib/chat-compat.d.ts",
+      "default": "./esm/lib/chat-compat.js"
+    },
+    "./funcs/chatSend": {
+      "source": "./src/funcs/chatSend.ts",
+      "types": "./esm/funcs/chatSend.d.ts",
+      "default": "./esm/funcs/chatSend.js"
+    },
+    "./funcs/chatSend.js": {
+      "source": "./src/funcs/chatSend.ts",
+      "types": "./esm/funcs/chatSend.d.ts",
+      "default": "./esm/funcs/chatSend.js"
+    },
+    "./funcs/responsesSend": {
+      "source": "./src/funcs/responsesSend.ts",
+      "types": "./esm/funcs/responsesSend.d.ts",
+      "default": "./esm/funcs/responsesSend.js"
+    },
+    "./funcs/responsesSend.js": {
+      "source": "./src/funcs/responsesSend.ts",
+      "types": "./esm/funcs/responsesSend.d.ts",
+      "default": "./esm/funcs/responsesSend.js"
+    },
+    "./funcs/betaResponsesSend": {
+      "source": "./src/funcs/betaResponsesSend.ts",
+      "types": "./esm/funcs/betaResponsesSend.d.ts",
+      "default": "./esm/funcs/betaResponsesSend.js"
+    },
+    "./funcs/betaResponsesSend.js": {
+      "source": "./src/funcs/betaResponsesSend.ts",
+      "types": "./esm/funcs/betaResponsesSend.d.ts",
+      "default": "./esm/funcs/betaResponsesSend.js"
+    },
+    "./funcs/call-model": {
+      "source": "./src/funcs/call-model.ts",
+      "types": "./esm/funcs/call-model.d.ts",
+      "default": "./esm/funcs/call-model.js"
+    },
+    "./funcs/call-model.js": {
+      "source": "./src/funcs/call-model.ts",
+      "types": "./esm/funcs/call-model.d.ts",
+      "default": "./esm/funcs/call-model.js"
+    },
+    "./funcs/embeddingsGenerate": {
+      "source": "./src/funcs/embeddingsGenerate.ts",
+      "types": "./esm/funcs/embeddingsGenerate.d.ts",
+      "default": "./esm/funcs/embeddingsGenerate.js"
+    },
+    "./funcs/embeddingsGenerate.js": {
+      "source": "./src/funcs/embeddingsGenerate.ts",
+      "types": "./esm/funcs/embeddingsGenerate.d.ts",
+      "default": "./esm/funcs/embeddingsGenerate.js"
+    },
+    "./funcs/modelsList": {
+      "source": "./src/funcs/modelsList.ts",
+      "types": "./esm/funcs/modelsList.d.ts",
+      "default": "./esm/funcs/modelsList.js"
+    },
+    "./funcs/modelsList.js": {
+      "source": "./src/funcs/modelsList.ts",
+      "types": "./esm/funcs/modelsList.d.ts",
+      "default": "./esm/funcs/modelsList.js"
+    },
+    "./funcs/imagesGenerate": {
+      "source": "./src/funcs/imagesGenerate.ts",
+      "types": "./esm/funcs/imagesGenerate.d.ts",
+      "default": "./esm/funcs/imagesGenerate.js"
+    },
+    "./funcs/imagesGenerate.js": {
+      "source": "./src/funcs/imagesGenerate.ts",
+      "types": "./esm/funcs/imagesGenerate.d.ts",
+      "default": "./esm/funcs/imagesGenerate.js"
+    },
+    "./funcs/ttsCreateSpeech": {
+      "source": "./src/funcs/ttsCreateSpeech.ts",
+      "types": "./esm/funcs/ttsCreateSpeech.d.ts",
+      "default": "./esm/funcs/ttsCreateSpeech.js"
+    },
+    "./funcs/ttsCreateSpeech.js": {
+      "source": "./src/funcs/ttsCreateSpeech.ts",
+      "types": "./esm/funcs/ttsCreateSpeech.d.ts",
+      "default": "./esm/funcs/ttsCreateSpeech.js"
+    },
+    "./funcs/sttCreateTranscriptionMultipart": {
+      "source": "./src/funcs/sttCreateTranscriptionMultipart.ts",
+      "types": "./esm/funcs/sttCreateTranscriptionMultipart.d.ts",
+      "default": "./esm/funcs/sttCreateTranscriptionMultipart.js"
+    },
+    "./funcs/sttCreateTranscriptionMultipart.js": {
+      "source": "./src/funcs/sttCreateTranscriptionMultipart.ts",
+      "types": "./esm/funcs/sttCreateTranscriptionMultipart.d.ts",
+      "default": "./esm/funcs/sttCreateTranscriptionMultipart.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "lint": "eslint --cache --max-warnings=0 src",
+    "build": "node scripts/sync-endpoint.js --check && tsc && node scripts/unbarrel-imports.js",
+    "prepublishOnly": "npm run build",
+    "compile": "node scripts/sync-endpoint.js --check && tsc && node scripts/unbarrel-imports.js",
+    "test": "vitest --run --project unit",
+    "test:watch": "vitest --watch --project unit",
+    "typecheck": "tsc --noEmit",
+    "typecheck:transit": "exit 0",
+    "prepare": "npm run build",
+    "test:e2e": "vitest --run --project e2e",
+    "test:transit": "exit 0"
+  },
+  "peerDependencies": {},
+  "devDependencies": {
+    "@eslint/js": "^9.26.0",
+    "@types/node": "^22.13.12",
+    "dotenv": "^16.4.7",
+    "eslint": "^9.26.0",
+    "globals": "^15.14.0",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.26.0",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "zod": "^3.25.0 || ^4.0.0"
+  },
+  "files": [
+    "esm",
+    "LICENSE.md",
+    "README.md"
+  ]
+}

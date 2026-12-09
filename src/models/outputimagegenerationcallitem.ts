@@ -1,0 +1,89 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  ImageGenerationStatus,
+  ImageGenerationStatus$inboundSchema,
+  ImageGenerationStatus$outboundSchema,
+} from "./imagegenerationstatus.js";
+
+export const OutputImageGenerationCallItemType = {
+  ImageGenerationCall: "image_generation_call",
+} as const;
+export type OutputImageGenerationCallItemType = ClosedEnum<
+  typeof OutputImageGenerationCallItemType
+>;
+
+export type OutputImageGenerationCallItem = {
+  id: string;
+  result?: string | null | undefined;
+  status: ImageGenerationStatus;
+  type: OutputImageGenerationCallItemType;
+  /**
+   * The prompt (possibly rewritten) that the image was generated from.
+   */
+  prompt?: string | undefined;
+};
+
+/** @internal */
+export const OutputImageGenerationCallItemType$inboundSchema: z.ZodEnum<
+  typeof OutputImageGenerationCallItemType
+> = z.enum(OutputImageGenerationCallItemType);
+/** @internal */
+export const OutputImageGenerationCallItemType$outboundSchema: z.ZodEnum<
+  typeof OutputImageGenerationCallItemType
+> = OutputImageGenerationCallItemType$inboundSchema;
+
+/** @internal */
+export const OutputImageGenerationCallItem$inboundSchema: z.ZodType<
+  OutputImageGenerationCallItem,
+  unknown
+> = z.object({
+  id: z.string(),
+  result: z.nullable(z.string()).default(null),
+  status: ImageGenerationStatus$inboundSchema,
+  type: OutputImageGenerationCallItemType$inboundSchema,
+  prompt: z.string().optional(),
+});
+/** @internal */
+export type OutputImageGenerationCallItem$Outbound = {
+  id: string;
+  result: string | null;
+  status: string;
+  type: string;
+  prompt?: string | undefined;
+};
+
+/** @internal */
+export const OutputImageGenerationCallItem$outboundSchema: z.ZodType<
+  OutputImageGenerationCallItem$Outbound,
+  OutputImageGenerationCallItem
+> = z.object({
+  id: z.string(),
+  result: z.nullable(z.string()).default(null),
+  status: ImageGenerationStatus$outboundSchema,
+  type: OutputImageGenerationCallItemType$outboundSchema,
+  prompt: z.string().optional(),
+});
+
+export function outputImageGenerationCallItemToJSON(
+  outputImageGenerationCallItem: OutputImageGenerationCallItem,
+): string {
+  return JSON.stringify(
+    OutputImageGenerationCallItem$outboundSchema.parse(
+      outputImageGenerationCallItem,
+    ),
+  );
+}
+export function outputImageGenerationCallItemFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputImageGenerationCallItem, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputImageGenerationCallItem$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputImageGenerationCallItem"),
+  );
+}

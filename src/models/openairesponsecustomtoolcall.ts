@@ -1,0 +1,63 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const OpenAIResponseCustomToolCallType = {
+  CustomToolCall: "custom_tool_call",
+} as const;
+export type OpenAIResponseCustomToolCallType = ClosedEnum<
+  typeof OpenAIResponseCustomToolCallType
+>;
+
+export type OpenAIResponseCustomToolCall = {
+  /**
+   * True when the model called a tool declared with `async: true` and may continue its turn before the output is returned. Return the result in a later request as a `function_call_output` with this `call_id`.
+   */
+  async?: boolean | undefined;
+  callId: string;
+  id?: string | undefined;
+  input: string;
+  name: string;
+  /**
+   * Namespace qualifier for tools registered as part of a namespace tool group (e.g. an MCP server)
+   */
+  namespace?: string | undefined;
+  type: OpenAIResponseCustomToolCallType;
+};
+
+/** @internal */
+export const OpenAIResponseCustomToolCallType$inboundSchema: z.ZodEnum<
+  typeof OpenAIResponseCustomToolCallType
+> = z.enum(OpenAIResponseCustomToolCallType);
+
+/** @internal */
+export const OpenAIResponseCustomToolCall$inboundSchema: z.ZodType<
+  OpenAIResponseCustomToolCall,
+  unknown
+> = z.object({
+  async: z.boolean().optional(),
+  call_id: z.string(),
+  id: z.string().optional(),
+  input: z.string(),
+  name: z.string(),
+  namespace: z.string().optional(),
+  type: OpenAIResponseCustomToolCallType$inboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    "call_id": "callId",
+  });
+});
+
+export function openAIResponseCustomToolCallFromJSON(
+  jsonString: string,
+): SafeParseResult<OpenAIResponseCustomToolCall, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OpenAIResponseCustomToolCall$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OpenAIResponseCustomToolCall"),
+  );
+}

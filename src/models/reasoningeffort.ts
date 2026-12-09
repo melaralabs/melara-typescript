@@ -1,0 +1,25 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const ReasoningEffort = {
+  Max: "max",
+  Xhigh: "xhigh",
+  High: "high",
+  Medium: "medium",
+  Low: "low",
+  Minimal: "minimal",
+  None: "none",
+} as const;
+export type ReasoningEffort = OpenEnum<typeof ReasoningEffort>;
+
+/** @internal */
+export const ReasoningEffort$inboundSchema: z.ZodType<
+  ReasoningEffort,
+  unknown
+> = openEnums.inboundSchema(ReasoningEffort);
+/** @internal */
+export const ReasoningEffort$outboundSchema: z.ZodType<
+  string,
+  ReasoningEffort
+> = openEnums.outboundSchema(ReasoningEffort);

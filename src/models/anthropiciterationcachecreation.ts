@@ -1,0 +1,35 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type AnthropicIterationCacheCreation = {
+  ephemeral1hInputTokens?: number | undefined;
+  ephemeral5mInputTokens?: number | undefined;
+};
+
+/** @internal */
+export const AnthropicIterationCacheCreation$inboundSchema: z.ZodType<
+  AnthropicIterationCacheCreation,
+  unknown
+> = z.object({
+  ephemeral_1h_input_tokens: z.int().optional(),
+  ephemeral_5m_input_tokens: z.int().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "ephemeral_1h_input_tokens": "ephemeral1hInputTokens",
+    "ephemeral_5m_input_tokens": "ephemeral5mInputTokens",
+  });
+});
+
+export function anthropicIterationCacheCreationFromJSON(
+  jsonString: string,
+): SafeParseResult<AnthropicIterationCacheCreation, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AnthropicIterationCacheCreation$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AnthropicIterationCacheCreation"),
+  );
+}

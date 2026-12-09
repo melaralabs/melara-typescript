@@ -1,0 +1,51 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * A detected entity, returned when the provider runs entity detection
+ */
+export type STTEntity = {
+  /**
+   * Zero-based exclusive character offset of the entity end within the response-level text (not seconds)
+   */
+  endChar: number;
+  /**
+   * Zero-based character offset of the entity start within the response-level text (not seconds)
+   */
+  startChar: number;
+  /**
+   * Entity text as it appears in the transcript
+   */
+  text: string;
+  /**
+   * Provider entity type label
+   */
+  type: string;
+};
+
+/** @internal */
+export const STTEntity$inboundSchema: z.ZodType<STTEntity, unknown> = z.object({
+  end_char: z.int(),
+  start_char: z.int(),
+  text: z.string(),
+  type: z.string(),
+}).transform((v) => {
+  return remap$(v, {
+    "end_char": "endChar",
+    "start_char": "startChar",
+  });
+});
+
+export function sttEntityFromJSON(
+  jsonString: string,
+): SafeParseResult<STTEntity, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => STTEntity$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("STTEntity"),
+  );
+}

@@ -1,0 +1,746 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import {
+  AlignmentPlugin,
+  AlignmentPlugin$Outbound,
+  AlignmentPlugin$outboundSchema,
+} from "./alignmentplugin.js";
+import {
+  AnthropicCacheControlDirective,
+  AnthropicCacheControlDirective$Outbound,
+  AnthropicCacheControlDirective$outboundSchema,
+} from "./anthropiccachecontroldirective.js";
+import {
+  AutoBetaRouterPlugin,
+  AutoBetaRouterPlugin$Outbound,
+  AutoBetaRouterPlugin$outboundSchema,
+} from "./autobetarouterplugin.js";
+import {
+  AutoRouterPlugin,
+  AutoRouterPlugin$Outbound,
+  AutoRouterPlugin$outboundSchema,
+} from "./autorouterplugin.js";
+import {
+  ChatDebugOptions,
+  ChatDebugOptions$Outbound,
+  ChatDebugOptions$outboundSchema,
+} from "./chatdebugoptions.js";
+import {
+  ChatFormatGrammarConfig,
+  ChatFormatGrammarConfig$Outbound,
+  ChatFormatGrammarConfig$outboundSchema,
+} from "./chatformatgrammarconfig.js";
+import {
+  ChatFormatJsonObjectConfig,
+  ChatFormatJsonObjectConfig$Outbound,
+  ChatFormatJsonObjectConfig$outboundSchema,
+} from "./chatformatjsonobjectconfig.js";
+import {
+  ChatFormatJsonSchemaConfig,
+  ChatFormatJsonSchemaConfig$Outbound,
+  ChatFormatJsonSchemaConfig$outboundSchema,
+} from "./chatformatjsonschemaconfig.js";
+import {
+  ChatFormatPythonConfig,
+  ChatFormatPythonConfig$Outbound,
+  ChatFormatPythonConfig$outboundSchema,
+} from "./chatformatpythonconfig.js";
+import {
+  ChatFormatTextConfig,
+  ChatFormatTextConfig$Outbound,
+  ChatFormatTextConfig$outboundSchema,
+} from "./chatformattextconfig.js";
+import {
+  ChatFunctionTool,
+  ChatFunctionTool$Outbound,
+  ChatFunctionTool$outboundSchema,
+} from "./chatfunctiontool.js";
+import {
+  ChatMessages,
+  ChatMessages$Outbound,
+  ChatMessages$outboundSchema,
+} from "./chatmessages.js";
+import {
+  ChatReasoningSummaryVerbosityEnum,
+  ChatReasoningSummaryVerbosityEnum$outboundSchema,
+} from "./chatreasoningsummaryverbosityenum.js";
+import {
+  ChatStreamOptions,
+  ChatStreamOptions$Outbound,
+  ChatStreamOptions$outboundSchema,
+} from "./chatstreamoptions.js";
+import {
+  ChatToolChoice,
+  ChatToolChoice$Outbound,
+  ChatToolChoice$outboundSchema,
+} from "./chattoolchoice.js";
+import {
+  ContextCompressionPlugin,
+  ContextCompressionPlugin$Outbound,
+  ContextCompressionPlugin$outboundSchema,
+} from "./contextcompressionplugin.js";
+import {
+  FileParserPlugin,
+  FileParserPlugin$Outbound,
+  FileParserPlugin$outboundSchema,
+} from "./fileparserplugin.js";
+import {
+  FusionPlugin,
+  FusionPlugin$Outbound,
+  FusionPlugin$outboundSchema,
+} from "./fusionplugin.js";
+import {
+  ImageConfig,
+  ImageConfig$Outbound,
+  ImageConfig$outboundSchema,
+} from "./imageconfig.js";
+import {
+  JevRouterPlugin,
+  JevRouterPlugin$Outbound,
+  JevRouterPlugin$outboundSchema,
+} from "./jevrouterplugin.js";
+import {
+  ModerationPlugin,
+  ModerationPlugin$Outbound,
+  ModerationPlugin$outboundSchema,
+} from "./moderationplugin.js";
+import {
+  ParetoRouterPlugin,
+  ParetoRouterPlugin$Outbound,
+  ParetoRouterPlugin$outboundSchema,
+} from "./paretorouterplugin.js";
+import {
+  Prediction,
+  Prediction$Outbound,
+  Prediction$outboundSchema,
+} from "./prediction.js";
+import {
+  PromptCacheOptions,
+  PromptCacheOptions$Outbound,
+  PromptCacheOptions$outboundSchema,
+} from "./promptcacheoptions.js";
+import {
+  ProviderPreferences,
+  ProviderPreferences$Outbound,
+  ProviderPreferences$outboundSchema,
+} from "./providerpreferences.js";
+import {
+  ResponseHealingPlugin,
+  ResponseHealingPlugin$Outbound,
+  ResponseHealingPlugin$outboundSchema,
+} from "./responsehealingplugin.js";
+import {
+  StopServerToolsWhenCondition,
+  StopServerToolsWhenCondition$Outbound,
+  StopServerToolsWhenCondition$outboundSchema,
+} from "./stopservertoolswhencondition.js";
+import {
+  SwitchyardRouterPlugin,
+  SwitchyardRouterPlugin$Outbound,
+  SwitchyardRouterPlugin$outboundSchema,
+} from "./switchyardrouterplugin.js";
+import {
+  TraceConfig,
+  TraceConfig$Outbound,
+  TraceConfig$outboundSchema,
+} from "./traceconfig.js";
+import {
+  WebFetchPlugin,
+  WebFetchPlugin$Outbound,
+  WebFetchPlugin$outboundSchema,
+} from "./webfetchplugin.js";
+import {
+  WebSearchPlugin,
+  WebSearchPlugin$Outbound,
+  WebSearchPlugin$outboundSchema,
+} from "./websearchplugin.js";
+
+export const Modality = {
+  Text: "text",
+  Image: "image",
+  Audio: "audio",
+} as const;
+export type Modality = OpenEnum<typeof Modality>;
+
+export type ChatRequestPlugin =
+  | AlignmentPlugin
+  | AutoBetaRouterPlugin
+  | AutoRouterPlugin
+  | ContextCompressionPlugin
+  | FileParserPlugin
+  | FusionPlugin
+  | JevRouterPlugin
+  | ModerationPlugin
+  | ParetoRouterPlugin
+  | ResponseHealingPlugin
+  | SwitchyardRouterPlugin
+  | WebSearchPlugin
+  | WebFetchPlugin;
+
+/**
+ * Constrains effort on reasoning for reasoning models
+ */
+export const ChatRequestEffort = {
+  Max: "max",
+  Xhigh: "xhigh",
+  High: "high",
+  Medium: "medium",
+  Low: "low",
+  Minimal: "minimal",
+  None: "none",
+} as const;
+/**
+ * Constrains effort on reasoning for reasoning models
+ */
+export type ChatRequestEffort = OpenEnum<typeof ChatRequestEffort>;
+
+/**
+ * Configuration options for reasoning models
+ */
+export type ChatRequestReasoning = {
+  /**
+   * Constrains effort on reasoning for reasoning models
+   */
+  effort?: ChatRequestEffort | null | undefined;
+  summary?: ChatReasoningSummaryVerbosityEnum | null | undefined;
+};
+
+/**
+ * Shorthand for setting reasoning effort. Equivalent to setting reasoning.effort. Cannot be used simultaneously with reasoning.effort if they differ.
+ */
+export const ChatRequestReasoningEffort = {
+  Max: "max",
+  Xhigh: "xhigh",
+  High: "high",
+  Medium: "medium",
+  Low: "low",
+  Minimal: "minimal",
+  None: "none",
+} as const;
+/**
+ * Shorthand for setting reasoning effort. Equivalent to setting reasoning.effort. Cannot be used simultaneously with reasoning.effort if they differ.
+ */
+export type ChatRequestReasoningEffort = OpenEnum<
+  typeof ChatRequestReasoningEffort
+>;
+
+/**
+ * Response format configuration
+ */
+export type ResponseFormat =
+  | ChatFormatGrammarConfig
+  | ChatFormatJsonObjectConfig
+  | ChatFormatJsonSchemaConfig
+  | ChatFormatPythonConfig
+  | ChatFormatTextConfig;
+
+/**
+ * The service tier to use for processing this request. `fast` is accepted as an alias for `priority`. `ultrafast` prefers ultrafast endpoints and falls back to `priority`, then default endpoints.
+ */
+export const ChatRequestServiceTier = {
+  Auto: "auto",
+  Default: "default",
+  Fast: "fast",
+  Flex: "flex",
+  Priority: "priority",
+  Scale: "scale",
+  Ultrafast: "ultrafast",
+} as const;
+/**
+ * The service tier to use for processing this request. `fast` is accepted as an alias for `priority`. `ultrafast` prefers ultrafast endpoints and falls back to `priority`, then default endpoints.
+ */
+export type ChatRequestServiceTier = OpenEnum<typeof ChatRequestServiceTier>;
+
+/**
+ * Stop sequences (up to 4)
+ */
+export type Stop = string | Array<string>;
+
+/**
+ * Chat completion request parameters
+ */
+export type ChatRequest = {
+  /**
+   * Enable automatic prompt caching. When set at the top level, the system automatically applies cache breakpoints to the last cacheable block in the request. When set on an individual content block, it marks an explicit cache breakpoint; block-level markers also work on OpenAI models that support explicit prompt caching ,  Melara converts them to the provider's native format.
+   */
+  cacheControl?: AnthropicCacheControlDirective | undefined;
+  /**
+   * Debug options for inspecting request transformations (streaming only)
+   */
+  debug?: ChatDebugOptions | undefined;
+  /**
+   * Frequency penalty (-2.0 to 2.0)
+   */
+  frequencyPenalty?: number | null | undefined;
+  /**
+   * Provider-specific image configuration options. Keys and values vary by model/provider. See MELARA_BASE_URL/docs/guides/overview/multimodal/image-generation for more details.
+   */
+  imageConfig?: { [k: string]: ImageConfig } | undefined;
+  /**
+   * Token logit bias adjustments
+   */
+  logitBias?: { [k: string]: number } | null | undefined;
+  /**
+   * Return log probabilities
+   */
+  logprobs?: boolean | null | undefined;
+  /**
+   * Maximum tokens in completion
+   */
+  maxCompletionTokens?: number | null | undefined;
+  /**
+   * Maximum tokens (deprecated, use max_completion_tokens). Note: some providers enforce a minimum of 16.
+   */
+  maxTokens?: number | null | undefined;
+  /**
+   * List of messages for the conversation
+   */
+  messages: Array<ChatMessages>;
+  /**
+   * Key-value pairs for additional object information (max 16 pairs, 64 char keys, 512 char values)
+   */
+  metadata?: { [k: string]: string } | undefined;
+  /**
+   * Minimum probability threshold relative to the most likely token. Tokens with probability below min_p * (probability of top token) are filtered out. Not all providers support this parameter.
+   */
+  minP?: number | null | undefined;
+  /**
+   * Output modalities for the response. Supported values are "text", "image", and "audio".
+   */
+  modalities?: Array<Modality> | undefined;
+  /**
+   * Model to use for completion
+   */
+  model?: string | undefined;
+  /**
+   * Models to use for completion
+   */
+  models?: Array<string> | undefined;
+  /**
+   * Whether to enable parallel function calling during tool use. When true, the model may generate multiple tool calls in a single response.
+   */
+  parallelToolCalls?: boolean | null | undefined;
+  /**
+   * Plugins you want to enable for this request, including their settings.
+   */
+  plugins?:
+    | Array<
+      | AlignmentPlugin
+      | AutoBetaRouterPlugin
+      | AutoRouterPlugin
+      | ContextCompressionPlugin
+      | FileParserPlugin
+      | FusionPlugin
+      | JevRouterPlugin
+      | ModerationPlugin
+      | ParetoRouterPlugin
+      | ResponseHealingPlugin
+      | SwitchyardRouterPlugin
+      | WebSearchPlugin
+      | WebFetchPlugin
+    >
+    | undefined;
+  /**
+   * Static predicted output content. Supported models can use this to reduce latency when much of the response is known in advance.
+   */
+  prediction?: Prediction | null | undefined;
+  /**
+   * Presence penalty (-2.0 to 2.0)
+   */
+  presencePenalty?: number | null | undefined;
+  promptCacheKey?: string | null | undefined;
+  /**
+   * Request-level prompt-cache controls. `mode: "explicit"` disables OpenAI-managed breakpoints so only blocks marked with `prompt_cache_breakpoint` are cached. Only supported by OpenAI GPT-5.6 and newer.
+   */
+  promptCacheOptions?: PromptCacheOptions | null | undefined;
+  provider?: ProviderPreferences | null | undefined;
+  /**
+   * Configuration options for reasoning models
+   */
+  reasoning?: ChatRequestReasoning | undefined;
+  /**
+   * Shorthand for setting reasoning effort. Equivalent to setting reasoning.effort. Cannot be used simultaneously with reasoning.effort if they differ.
+   */
+  reasoningEffort?: ChatRequestReasoningEffort | null | undefined;
+  /**
+   * Penalizes tokens based on how much they have already appeared in the text. A value of 1.0 means no penalty. Values above 1.0 penalize repeated tokens more strongly. Not all providers support this parameter.
+   */
+  repetitionPenalty?: number | null | undefined;
+  /**
+   * Response format configuration
+   */
+  responseFormat?:
+    | ChatFormatGrammarConfig
+    | ChatFormatJsonObjectConfig
+    | ChatFormatJsonSchemaConfig
+    | ChatFormatPythonConfig
+    | ChatFormatTextConfig
+    | undefined;
+  /**
+   * Random seed for deterministic outputs
+   */
+  seed?: number | null | undefined;
+  /**
+   * The service tier to use for processing this request. `fast` is accepted as an alias for `priority`. `ultrafast` prefers ultrafast endpoints and falls back to `priority`, then default endpoints.
+   */
+  serviceTier?: ChatRequestServiceTier | null | undefined;
+  /**
+   * A unique identifier for grouping related requests (e.g., a conversation or agent workflow). When provided, Melara uses it as the sticky routing key, routing all requests in the session to the same provider to maximize prompt cache hits. Also used for observability grouping. If provided in both the request body and the x-session-id header, the body value takes precedence. Maximum of 256 characters.
+   */
+  sessionId?: string | undefined;
+  /**
+   * Stop sequences (up to 4)
+   */
+  stop?: string | Array<string> | null | undefined;
+  /**
+   * Stop conditions for the server-tool agent loop. Any condition firing halts the loop (OR logic). When set, this overrides `max_tool_calls`. When a condition fires while the model is still emitting tool calls, the pending tool calls are executed and one final turn is made with tool calls disabled so the response ends with a natural-language answer instead of an unfinished tool call.
+   */
+  stopServerToolsWhen?: Array<StopServerToolsWhenCondition> | undefined;
+  /**
+   * Enable streaming response
+   */
+  stream?: boolean | undefined;
+  /**
+   * Streaming configuration options
+   */
+  streamOptions?: ChatStreamOptions | null | undefined;
+  /**
+   * Sampling temperature (0-2)
+   */
+  temperature?: number | null | undefined;
+  /**
+   * Tool choice configuration
+   */
+  toolChoice?: ChatToolChoice | undefined;
+  /**
+   * Available tools for function calling
+   */
+  tools?: Array<ChatFunctionTool> | undefined;
+  /**
+   * Consider only tokens with "sufficiently high" probabilities based on the probability of the most likely token. Not all providers support this parameter.
+   */
+  topA?: number | null | undefined;
+  /**
+   * Limits the model to choose from the top K most likely tokens at each step. A value of 1 means the model will always pick the most likely next token. Not all providers support this parameter.
+   */
+  topK?: number | null | undefined;
+  /**
+   * Number of top log probabilities to return (0-20)
+   */
+  topLogprobs?: number | null | undefined;
+  /**
+   * Nucleus sampling parameter (0-1)
+   */
+  topP?: number | null | undefined;
+  /**
+   * Metadata for observability and tracing. Known keys (trace_id, trace_name, span_name, generation_name, parent_span_id) have special handling. Additional keys are passed through as custom metadata to configured broadcast destinations.
+   */
+  trace?: TraceConfig | undefined;
+  /**
+   * Per-end-user identifier for abuse isolation. Use a stable ID, hash, or pseudonym. When a provider requires a user identity, Melara folds it into the hashed identity sent upstream and never forwards it raw. If omitted, requests use an account-level identity, so provider policy blocks can affect the whole account.
+   */
+  user?: string | undefined;
+  guardrails?: Array<string> | undefined;
+};
+
+/** @internal */
+export const Modality$outboundSchema: z.ZodType<string, Modality> = openEnums
+  .outboundSchema(Modality);
+
+/** @internal */
+export type ChatRequestPlugin$Outbound =
+  | AlignmentPlugin$Outbound
+  | AutoBetaRouterPlugin$Outbound
+  | AutoRouterPlugin$Outbound
+  | ContextCompressionPlugin$Outbound
+  | FileParserPlugin$Outbound
+  | FusionPlugin$Outbound
+  | JevRouterPlugin$Outbound
+  | ModerationPlugin$Outbound
+  | ParetoRouterPlugin$Outbound
+  | ResponseHealingPlugin$Outbound
+  | SwitchyardRouterPlugin$Outbound
+  | WebSearchPlugin$Outbound
+  | WebFetchPlugin$Outbound;
+
+/** @internal */
+export const ChatRequestPlugin$outboundSchema: z.ZodType<
+  ChatRequestPlugin$Outbound,
+  ChatRequestPlugin
+> = z.union([
+  AlignmentPlugin$outboundSchema,
+  AutoBetaRouterPlugin$outboundSchema,
+  AutoRouterPlugin$outboundSchema,
+  ContextCompressionPlugin$outboundSchema,
+  FileParserPlugin$outboundSchema,
+  FusionPlugin$outboundSchema,
+  JevRouterPlugin$outboundSchema,
+  ModerationPlugin$outboundSchema,
+  ParetoRouterPlugin$outboundSchema,
+  ResponseHealingPlugin$outboundSchema,
+  SwitchyardRouterPlugin$outboundSchema,
+  WebSearchPlugin$outboundSchema,
+  WebFetchPlugin$outboundSchema,
+]);
+
+export function chatRequestPluginToJSON(
+  chatRequestPlugin: ChatRequestPlugin,
+): string {
+  return JSON.stringify(
+    ChatRequestPlugin$outboundSchema.parse(chatRequestPlugin),
+  );
+}
+
+/** @internal */
+export const ChatRequestEffort$outboundSchema: z.ZodType<
+  string,
+  ChatRequestEffort
+> = openEnums.outboundSchema(ChatRequestEffort);
+
+/** @internal */
+export type ChatRequestReasoning$Outbound = {
+  effort?: string | null | undefined;
+  summary?: string | null | undefined;
+};
+
+/** @internal */
+export const ChatRequestReasoning$outboundSchema: z.ZodType<
+  ChatRequestReasoning$Outbound,
+  ChatRequestReasoning
+> = z.object({
+  effort: z.nullable(ChatRequestEffort$outboundSchema).optional(),
+  summary: z.nullable(ChatReasoningSummaryVerbosityEnum$outboundSchema)
+    .optional(),
+});
+
+export function chatRequestReasoningToJSON(
+  chatRequestReasoning: ChatRequestReasoning,
+): string {
+  return JSON.stringify(
+    ChatRequestReasoning$outboundSchema.parse(chatRequestReasoning),
+  );
+}
+
+/** @internal */
+export const ChatRequestReasoningEffort$outboundSchema: z.ZodType<
+  string,
+  ChatRequestReasoningEffort
+> = openEnums.outboundSchema(ChatRequestReasoningEffort);
+
+/** @internal */
+export type ResponseFormat$Outbound =
+  | ChatFormatGrammarConfig$Outbound
+  | ChatFormatJsonObjectConfig$Outbound
+  | ChatFormatJsonSchemaConfig$Outbound
+  | ChatFormatPythonConfig$Outbound
+  | ChatFormatTextConfig$Outbound;
+
+/** @internal */
+export const ResponseFormat$outboundSchema: z.ZodType<
+  ResponseFormat$Outbound,
+  ResponseFormat
+> = z.union([
+  ChatFormatGrammarConfig$outboundSchema,
+  ChatFormatJsonObjectConfig$outboundSchema,
+  ChatFormatJsonSchemaConfig$outboundSchema,
+  ChatFormatPythonConfig$outboundSchema,
+  ChatFormatTextConfig$outboundSchema,
+]);
+
+export function responseFormatToJSON(responseFormat: ResponseFormat): string {
+  return JSON.stringify(ResponseFormat$outboundSchema.parse(responseFormat));
+}
+
+/** @internal */
+export const ChatRequestServiceTier$outboundSchema: z.ZodType<
+  string,
+  ChatRequestServiceTier
+> = openEnums.outboundSchema(ChatRequestServiceTier);
+
+/** @internal */
+export type Stop$Outbound = string | Array<string>;
+
+/** @internal */
+export const Stop$outboundSchema: z.ZodType<Stop$Outbound, Stop> = z.union([
+  z.string(),
+  z.array(z.string()),
+]);
+
+export function stopToJSON(stop: Stop): string {
+  return JSON.stringify(Stop$outboundSchema.parse(stop));
+}
+
+/** @internal */
+export type ChatRequest$Outbound = {
+  cache_control?: AnthropicCacheControlDirective$Outbound | undefined;
+  debug?: ChatDebugOptions$Outbound | undefined;
+  frequency_penalty?: number | null | undefined;
+  image_config?: { [k: string]: ImageConfig$Outbound } | undefined;
+  logit_bias?: { [k: string]: number } | null | undefined;
+  logprobs?: boolean | null | undefined;
+  max_completion_tokens?: number | null | undefined;
+  max_tokens?: number | null | undefined;
+  messages: Array<ChatMessages$Outbound>;
+  metadata?: { [k: string]: string } | undefined;
+  min_p?: number | null | undefined;
+  modalities?: Array<string> | undefined;
+  model?: string | undefined;
+  models?: Array<string> | undefined;
+  parallel_tool_calls?: boolean | null | undefined;
+  plugins?:
+    | Array<
+      | AlignmentPlugin$Outbound
+      | AutoBetaRouterPlugin$Outbound
+      | AutoRouterPlugin$Outbound
+      | ContextCompressionPlugin$Outbound
+      | FileParserPlugin$Outbound
+      | FusionPlugin$Outbound
+      | JevRouterPlugin$Outbound
+      | ModerationPlugin$Outbound
+      | ParetoRouterPlugin$Outbound
+      | ResponseHealingPlugin$Outbound
+      | SwitchyardRouterPlugin$Outbound
+      | WebSearchPlugin$Outbound
+      | WebFetchPlugin$Outbound
+    >
+    | undefined;
+  prediction?: Prediction$Outbound | null | undefined;
+  presence_penalty?: number | null | undefined;
+  prompt_cache_key?: string | null | undefined;
+  prompt_cache_options?: PromptCacheOptions$Outbound | null | undefined;
+  provider?: ProviderPreferences$Outbound | null | undefined;
+  reasoning?: ChatRequestReasoning$Outbound | undefined;
+  reasoning_effort?: string | null | undefined;
+  repetition_penalty?: number | null | undefined;
+  response_format?:
+    | ChatFormatGrammarConfig$Outbound
+    | ChatFormatJsonObjectConfig$Outbound
+    | ChatFormatJsonSchemaConfig$Outbound
+    | ChatFormatPythonConfig$Outbound
+    | ChatFormatTextConfig$Outbound
+    | undefined;
+  seed?: number | null | undefined;
+  service_tier?: string | null | undefined;
+  session_id?: string | undefined;
+  stop?: string | Array<string> | null | undefined;
+  stop_server_tools_when?:
+    | Array<StopServerToolsWhenCondition$Outbound>
+    | undefined;
+  stream: boolean;
+  stream_options?: ChatStreamOptions$Outbound | null | undefined;
+  temperature?: number | null | undefined;
+  tool_choice?: ChatToolChoice$Outbound | undefined;
+  tools?: Array<ChatFunctionTool$Outbound> | undefined;
+  top_a?: number | null | undefined;
+  top_k?: number | null | undefined;
+  top_logprobs?: number | null | undefined;
+  top_p?: number | null | undefined;
+  trace?: TraceConfig$Outbound | undefined;
+  user?: string | undefined;
+  guardrails?: Array<string> | undefined;
+};
+
+/** @internal */
+export const ChatRequest$outboundSchema: z.ZodType<
+  ChatRequest$Outbound,
+  ChatRequest
+> = z.object({
+  cacheControl: AnthropicCacheControlDirective$outboundSchema.optional(),
+  debug: ChatDebugOptions$outboundSchema.optional(),
+  frequencyPenalty: z.nullable(z.number()).optional(),
+  imageConfig: z.record(z.string(), ImageConfig$outboundSchema).optional(),
+  logitBias: z.nullable(z.record(z.string(), z.number())).optional(),
+  logprobs: z.nullable(z.boolean()).optional(),
+  maxCompletionTokens: z.nullable(z.int()).optional(),
+  maxTokens: z.nullable(z.int()).optional(),
+  messages: z.array(ChatMessages$outboundSchema),
+  metadata: z.record(z.string(), z.string()).optional(),
+  minP: z.nullable(z.number()).optional(),
+  modalities: z.array(Modality$outboundSchema).optional(),
+  model: z.string().optional(),
+  models: z.array(z.string()).optional(),
+  parallelToolCalls: z.nullable(z.boolean()).optional(),
+  plugins: z.array(
+    z.union([
+      AlignmentPlugin$outboundSchema,
+      AutoBetaRouterPlugin$outboundSchema,
+      AutoRouterPlugin$outboundSchema,
+      ContextCompressionPlugin$outboundSchema,
+      FileParserPlugin$outboundSchema,
+      FusionPlugin$outboundSchema,
+      JevRouterPlugin$outboundSchema,
+      ModerationPlugin$outboundSchema,
+      ParetoRouterPlugin$outboundSchema,
+      ResponseHealingPlugin$outboundSchema,
+      SwitchyardRouterPlugin$outboundSchema,
+      WebSearchPlugin$outboundSchema,
+      WebFetchPlugin$outboundSchema,
+    ]),
+  ).optional(),
+  prediction: z.nullable(Prediction$outboundSchema).optional(),
+  presencePenalty: z.nullable(z.number()).optional(),
+  promptCacheKey: z.nullable(z.string()).optional(),
+  promptCacheOptions: z.nullable(PromptCacheOptions$outboundSchema).optional(),
+  provider: z.nullable(ProviderPreferences$outboundSchema).optional(),
+  reasoning: z.lazy(() => ChatRequestReasoning$outboundSchema).optional(),
+  reasoningEffort: z.nullable(ChatRequestReasoningEffort$outboundSchema)
+    .optional(),
+  repetitionPenalty: z.nullable(z.number()).optional(),
+  responseFormat: z.union([
+    ChatFormatGrammarConfig$outboundSchema,
+    ChatFormatJsonObjectConfig$outboundSchema,
+    ChatFormatJsonSchemaConfig$outboundSchema,
+    ChatFormatPythonConfig$outboundSchema,
+    ChatFormatTextConfig$outboundSchema,
+  ]).optional(),
+  seed: z.nullable(z.int()).optional(),
+  serviceTier: z.nullable(ChatRequestServiceTier$outboundSchema).optional(),
+  sessionId: z.string().optional(),
+  stop: z.nullable(z.union([z.string(), z.array(z.string())])).optional(),
+  stopServerToolsWhen: z.array(StopServerToolsWhenCondition$outboundSchema)
+    .optional(),
+  stream: z.boolean().default(false),
+  streamOptions: z.nullable(ChatStreamOptions$outboundSchema).optional(),
+  temperature: z.nullable(z.number()).optional(),
+  toolChoice: ChatToolChoice$outboundSchema.optional(),
+  tools: z.array(ChatFunctionTool$outboundSchema).optional(),
+  topA: z.nullable(z.number()).optional(),
+  topK: z.nullable(z.int()).optional(),
+  topLogprobs: z.nullable(z.int()).optional(),
+  topP: z.nullable(z.number()).optional(),
+  trace: TraceConfig$outboundSchema.optional(),
+  guardrails: z.array(z.string()).optional(),
+  user: z.string().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    cacheControl: "cache_control",
+    frequencyPenalty: "frequency_penalty",
+    imageConfig: "image_config",
+    logitBias: "logit_bias",
+    maxCompletionTokens: "max_completion_tokens",
+    maxTokens: "max_tokens",
+    minP: "min_p",
+    parallelToolCalls: "parallel_tool_calls",
+    presencePenalty: "presence_penalty",
+    promptCacheKey: "prompt_cache_key",
+    promptCacheOptions: "prompt_cache_options",
+    reasoningEffort: "reasoning_effort",
+    repetitionPenalty: "repetition_penalty",
+    responseFormat: "response_format",
+    serviceTier: "service_tier",
+    sessionId: "session_id",
+    stopServerToolsWhen: "stop_server_tools_when",
+    streamOptions: "stream_options",
+    toolChoice: "tool_choice",
+    topA: "top_a",
+    topK: "top_k",
+    topLogprobs: "top_logprobs",
+    topP: "top_p",
+  });
+});
+
+export function chatRequestToJSON(chatRequest: ChatRequest): string {
+  return JSON.stringify(ChatRequest$outboundSchema.parse(chatRequest));
+}

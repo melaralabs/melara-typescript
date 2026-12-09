@@ -1,0 +1,68 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type AlignmentChatToolCallFunction = {
+  arguments: string;
+  name: string;
+};
+
+export const AlignmentChatToolCallType = {
+  Function: "function",
+} as const;
+export type AlignmentChatToolCallType = ClosedEnum<
+  typeof AlignmentChatToolCallType
+>;
+
+export type AlignmentChatToolCall = {
+  function: AlignmentChatToolCallFunction;
+  id: string;
+  type: AlignmentChatToolCallType;
+};
+
+/** @internal */
+export const AlignmentChatToolCallFunction$inboundSchema: z.ZodType<
+  AlignmentChatToolCallFunction,
+  unknown
+> = z.object({
+  arguments: z.string(),
+  name: z.string(),
+});
+
+export function alignmentChatToolCallFunctionFromJSON(
+  jsonString: string,
+): SafeParseResult<AlignmentChatToolCallFunction, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AlignmentChatToolCallFunction$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AlignmentChatToolCallFunction"),
+  );
+}
+
+/** @internal */
+export const AlignmentChatToolCallType$inboundSchema: z.ZodEnum<
+  typeof AlignmentChatToolCallType
+> = z.enum(AlignmentChatToolCallType);
+
+/** @internal */
+export const AlignmentChatToolCall$inboundSchema: z.ZodType<
+  AlignmentChatToolCall,
+  unknown
+> = z.object({
+  function: z.lazy(() => AlignmentChatToolCallFunction$inboundSchema),
+  id: z.string(),
+  type: AlignmentChatToolCallType$inboundSchema,
+});
+
+export function alignmentChatToolCallFromJSON(
+  jsonString: string,
+): SafeParseResult<AlignmentChatToolCall, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AlignmentChatToolCall$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AlignmentChatToolCall"),
+  );
+}

@@ -1,0 +1,34 @@
+import * as z from "zod/v4";
+import { en } from "../locales/en.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Error data for PayloadTooLargeResponse
+ */
+export type PayloadTooLargeResponseErrorData = {
+  code: number | string;
+  message: string;
+  metadata?: { [k: string]: any } | null | undefined;
+};
+
+/** @internal */
+export const PayloadTooLargeResponseErrorData$inboundSchema: z.ZodType<
+  PayloadTooLargeResponseErrorData,
+  unknown
+> = z.object({
+  code: z.union([z.int(), z.string()]),
+  message: z.string().default(en.apiError),
+  metadata: z.nullable(z.record(z.string(), z.any())).optional(),
+});
+
+export function payloadTooLargeResponseErrorDataFromJSON(
+  jsonString: string,
+): SafeParseResult<PayloadTooLargeResponseErrorData, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => PayloadTooLargeResponseErrorData$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("PayloadTooLargeResponseErrorData"),
+  );
+}

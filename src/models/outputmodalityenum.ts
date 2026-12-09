@@ -1,0 +1,15 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const OutputModalityEnum = {
+  Text: "text",
+  Image: "image",
+} as const;
+export type OutputModalityEnum = OpenEnum<typeof OutputModalityEnum>;
+
+/** @internal */
+export const OutputModalityEnum$outboundSchema: z.ZodType<
+  string,
+  OutputModalityEnum
+> = openEnums.outboundSchema(OutputModalityEnum);

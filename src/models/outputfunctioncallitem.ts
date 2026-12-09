@@ -1,0 +1,167 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import {
+  collectExtraKeys as collectExtraKeys$,
+  safeParse,
+} from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const OutputFunctionCallItemStatusInProgress = {
+  InProgress: "in_progress",
+} as const;
+export type OutputFunctionCallItemStatusInProgress = ClosedEnum<
+  typeof OutputFunctionCallItemStatusInProgress
+>;
+
+export const OutputFunctionCallItemStatusIncomplete = {
+  Incomplete: "incomplete",
+} as const;
+export type OutputFunctionCallItemStatusIncomplete = ClosedEnum<
+  typeof OutputFunctionCallItemStatusIncomplete
+>;
+
+export const OutputFunctionCallItemStatusCompleted = {
+  Completed: "completed",
+} as const;
+export type OutputFunctionCallItemStatusCompleted = ClosedEnum<
+  typeof OutputFunctionCallItemStatusCompleted
+>;
+
+export type OutputFunctionCallItemStatusUnion =
+  | OutputFunctionCallItemStatusCompleted
+  | OutputFunctionCallItemStatusIncomplete
+  | OutputFunctionCallItemStatusInProgress;
+
+export type OutputFunctionCallItemSubagentItem = {
+  type: string;
+  additionalProperties?: { [k: string]: any } | undefined;
+};
+
+export type OutputFunctionCallItem = {
+  arguments: string;
+  /**
+   * True when the model called a tool declared with `async: true` and may continue its turn before the output is returned. Return the result in a later request as a `function_call_output` with this `call_id`.
+   */
+  async?: boolean | undefined;
+  callId: string;
+  id?: string | undefined;
+  name: string;
+  /**
+   * Namespace qualifier for tools registered as part of a namespace tool group (e.g. an MCP server)
+   */
+  namespace?: string | undefined;
+  status?:
+    | OutputFunctionCallItemStatusCompleted
+    | OutputFunctionCallItemStatusIncomplete
+    | OutputFunctionCallItemStatusInProgress
+    | undefined;
+  type: "function_call";
+  /**
+   * Provider-specific metadata. Support depends on the selected model.
+   */
+  subagentId?: string | undefined;
+  /**
+   * Provider-specific metadata. Support depends on the selected model.
+   */
+  subagentItems?: Array<OutputFunctionCallItemSubagentItem> | undefined;
+};
+
+/** @internal */
+export const OutputFunctionCallItemStatusInProgress$inboundSchema: z.ZodEnum<
+  typeof OutputFunctionCallItemStatusInProgress
+> = z.enum(OutputFunctionCallItemStatusInProgress);
+
+/** @internal */
+export const OutputFunctionCallItemStatusIncomplete$inboundSchema: z.ZodEnum<
+  typeof OutputFunctionCallItemStatusIncomplete
+> = z.enum(OutputFunctionCallItemStatusIncomplete);
+
+/** @internal */
+export const OutputFunctionCallItemStatusCompleted$inboundSchema: z.ZodEnum<
+  typeof OutputFunctionCallItemStatusCompleted
+> = z.enum(OutputFunctionCallItemStatusCompleted);
+
+/** @internal */
+export const OutputFunctionCallItemStatusUnion$inboundSchema: z.ZodType<
+  OutputFunctionCallItemStatusUnion,
+  unknown
+> = z.union([
+  OutputFunctionCallItemStatusCompleted$inboundSchema,
+  OutputFunctionCallItemStatusIncomplete$inboundSchema,
+  OutputFunctionCallItemStatusInProgress$inboundSchema,
+]);
+
+export function outputFunctionCallItemStatusUnionFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputFunctionCallItemStatusUnion, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputFunctionCallItemStatusUnion$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputFunctionCallItemStatusUnion"),
+  );
+}
+
+/** @internal */
+export const OutputFunctionCallItemSubagentItem$inboundSchema: z.ZodType<
+  OutputFunctionCallItemSubagentItem,
+  unknown
+> = collectExtraKeys$(
+  z.object({
+    type: z.string(),
+  }).catchall(z.any()),
+  "additionalProperties",
+  true,
+);
+
+export function outputFunctionCallItemSubagentItemFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputFunctionCallItemSubagentItem, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) =>
+      OutputFunctionCallItemSubagentItem$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputFunctionCallItemSubagentItem"),
+  );
+}
+
+/** @internal */
+export const OutputFunctionCallItem$inboundSchema: z.ZodType<
+  OutputFunctionCallItem,
+  unknown
+> = z.object({
+  arguments: z.string(),
+  async: z.boolean().optional(),
+  call_id: z.string(),
+  id: z.string().optional(),
+  name: z.string(),
+  namespace: z.string().optional(),
+  status: z.union([
+    OutputFunctionCallItemStatusCompleted$inboundSchema,
+    OutputFunctionCallItemStatusIncomplete$inboundSchema,
+    OutputFunctionCallItemStatusInProgress$inboundSchema,
+  ]).optional(),
+  type: z.literal("function_call"),
+  subagent_id: z.string().optional(),
+  subagent_items: z.array(
+    z.lazy(() => OutputFunctionCallItemSubagentItem$inboundSchema),
+  ).optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "call_id": "callId",
+    "subagent_id": "subagentId",
+    "subagent_items": "subagentItems",
+  });
+});
+
+export function outputFunctionCallItemFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputFunctionCallItem, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputFunctionCallItem$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputFunctionCallItem"),
+  );
+}

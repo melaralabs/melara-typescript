@@ -1,0 +1,100 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import * as discriminatedUnionTypes from "../types/discriminatedUnion.js";
+import { discriminatedUnion } from "../types/discriminatedUnion.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  OpenAIResponsesRefusalContent,
+  OpenAIResponsesRefusalContent$inboundSchema,
+} from "./openairesponsesrefusalcontent.js";
+import {
+  ReasoningTextContent,
+  ReasoningTextContent$inboundSchema,
+} from "./reasoningtextcontent.js";
+import {
+  ResponseOutputText,
+  ResponseOutputText$inboundSchema,
+} from "./responseoutputtext.js";
+
+export type ContentPartAddedEventPart =
+  | ResponseOutputText
+  | (ReasoningTextContent & { type: "reasoning_text" })
+  | OpenAIResponsesRefusalContent
+  | discriminatedUnionTypes.Unknown<"type">;
+
+/**
+ * Event emitted when a new content part is added to an output item
+ */
+export type ContentPartAddedEvent = {
+  contentIndex: number;
+  itemId: string;
+  outputIndex: number;
+  part:
+    | ResponseOutputText
+    | (ReasoningTextContent & { type: "reasoning_text" })
+    | OpenAIResponsesRefusalContent
+    | discriminatedUnionTypes.Unknown<"type">;
+  sequenceNumber: number;
+  type: "response.content_part.added";
+};
+
+/** @internal */
+export const ContentPartAddedEventPart$inboundSchema: z.ZodType<
+  ContentPartAddedEventPart,
+  unknown
+> = discriminatedUnion("type", {
+  output_text: ResponseOutputText$inboundSchema,
+  reasoning_text: ReasoningTextContent$inboundSchema.and(
+    z.object({ type: z.literal("reasoning_text") }),
+  ),
+  refusal: OpenAIResponsesRefusalContent$inboundSchema,
+});
+
+export function contentPartAddedEventPartFromJSON(
+  jsonString: string,
+): SafeParseResult<ContentPartAddedEventPart, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ContentPartAddedEventPart$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ContentPartAddedEventPart"),
+  );
+}
+
+/** @internal */
+export const ContentPartAddedEvent$inboundSchema: z.ZodType<
+  ContentPartAddedEvent,
+  unknown
+> = z.object({
+  content_index: z.int(),
+  item_id: z.string(),
+  output_index: z.int(),
+  part: discriminatedUnion("type", {
+    output_text: ResponseOutputText$inboundSchema,
+    reasoning_text: ReasoningTextContent$inboundSchema.and(
+      z.object({ type: z.literal("reasoning_text") }),
+    ),
+    refusal: OpenAIResponsesRefusalContent$inboundSchema,
+  }),
+  sequence_number: z.int(),
+  type: z.literal("response.content_part.added"),
+}).transform((v) => {
+  return remap$(v, {
+    "content_index": "contentIndex",
+    "item_id": "itemId",
+    "output_index": "outputIndex",
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function contentPartAddedEventFromJSON(
+  jsonString: string,
+): SafeParseResult<ContentPartAddedEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ContentPartAddedEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ContentPartAddedEvent"),
+  );
+}

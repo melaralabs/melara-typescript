@@ -1,0 +1,51 @@
+import * as z from "zod/v4";
+import { ClosedEnum } from "../types/enums.js";
+import {
+  AnthropicCacheControlTtl,
+  AnthropicCacheControlTtl$outboundSchema,
+} from "./anthropiccachecontrolttl.js";
+
+export const AnthropicCacheControlDirectiveType = {
+  Ephemeral: "ephemeral",
+} as const;
+export type AnthropicCacheControlDirectiveType = ClosedEnum<
+  typeof AnthropicCacheControlDirectiveType
+>;
+
+/**
+ * Enable automatic prompt caching. When set at the top level, the system automatically applies cache breakpoints to the last cacheable block in the request. When set on an individual content block, it marks an explicit cache breakpoint; block-level markers also work on OpenAI models that support explicit prompt caching ,  Melara converts them to the provider's native format.
+ */
+export type AnthropicCacheControlDirective = {
+  ttl?: AnthropicCacheControlTtl | undefined;
+  type: AnthropicCacheControlDirectiveType;
+};
+
+/** @internal */
+export const AnthropicCacheControlDirectiveType$outboundSchema: z.ZodEnum<
+  typeof AnthropicCacheControlDirectiveType
+> = z.enum(AnthropicCacheControlDirectiveType);
+
+/** @internal */
+export type AnthropicCacheControlDirective$Outbound = {
+  ttl?: string | undefined;
+  type: string;
+};
+
+/** @internal */
+export const AnthropicCacheControlDirective$outboundSchema: z.ZodType<
+  AnthropicCacheControlDirective$Outbound,
+  AnthropicCacheControlDirective
+> = z.object({
+  ttl: AnthropicCacheControlTtl$outboundSchema.optional(),
+  type: AnthropicCacheControlDirectiveType$outboundSchema,
+});
+
+export function anthropicCacheControlDirectiveToJSON(
+  anthropicCacheControlDirective: AnthropicCacheControlDirective,
+): string {
+  return JSON.stringify(
+    AnthropicCacheControlDirective$outboundSchema.parse(
+      anthropicCacheControlDirective,
+    ),
+  );
+}

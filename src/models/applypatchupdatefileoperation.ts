@@ -1,0 +1,59 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * The `update_file` variant of an `apply_patch_call.operation`. Carries a V4A diff describing edits to an existing file.
+ */
+export type ApplyPatchUpdateFileOperation = {
+  diff: string;
+  path: string;
+  type: "update_file";
+};
+
+/** @internal */
+export const ApplyPatchUpdateFileOperation$inboundSchema: z.ZodType<
+  ApplyPatchUpdateFileOperation,
+  unknown
+> = z.object({
+  diff: z.string(),
+  path: z.string(),
+  type: z.literal("update_file"),
+});
+/** @internal */
+export type ApplyPatchUpdateFileOperation$Outbound = {
+  diff: string;
+  path: string;
+  type: "update_file";
+};
+
+/** @internal */
+export const ApplyPatchUpdateFileOperation$outboundSchema: z.ZodType<
+  ApplyPatchUpdateFileOperation$Outbound,
+  ApplyPatchUpdateFileOperation
+> = z.object({
+  diff: z.string(),
+  path: z.string(),
+  type: z.literal("update_file"),
+});
+
+export function applyPatchUpdateFileOperationToJSON(
+  applyPatchUpdateFileOperation: ApplyPatchUpdateFileOperation,
+): string {
+  return JSON.stringify(
+    ApplyPatchUpdateFileOperation$outboundSchema.parse(
+      applyPatchUpdateFileOperation,
+    ),
+  );
+}
+export function applyPatchUpdateFileOperationFromJSON(
+  jsonString: string,
+): SafeParseResult<ApplyPatchUpdateFileOperation, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ApplyPatchUpdateFileOperation$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ApplyPatchUpdateFileOperation"),
+  );
+}

@@ -1,0 +1,64 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  AnthropicIterationCacheCreation,
+  AnthropicIterationCacheCreation$inboundSchema,
+} from "./anthropiciterationcachecreation.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const AnthropicCompactionUsageIterationType = {
+  Compaction: "compaction",
+} as const;
+export type AnthropicCompactionUsageIterationType = ClosedEnum<
+  typeof AnthropicCompactionUsageIterationType
+>;
+
+export type AnthropicCompactionUsageIteration = {
+  cacheCreation?: AnthropicIterationCacheCreation | null | undefined;
+  cacheCreationInputTokens?: number | undefined;
+  cacheReadInputTokens?: number | undefined;
+  inputTokens?: number | undefined;
+  outputTokens?: number | undefined;
+  type: AnthropicCompactionUsageIterationType;
+};
+
+/** @internal */
+export const AnthropicCompactionUsageIterationType$inboundSchema: z.ZodEnum<
+  typeof AnthropicCompactionUsageIterationType
+> = z.enum(AnthropicCompactionUsageIterationType);
+
+/** @internal */
+export const AnthropicCompactionUsageIteration$inboundSchema: z.ZodType<
+  AnthropicCompactionUsageIteration,
+  unknown
+> = z.object({
+  cache_creation: z.nullable(AnthropicIterationCacheCreation$inboundSchema)
+    .optional(),
+  cache_creation_input_tokens: z.int().optional(),
+  cache_read_input_tokens: z.int().optional(),
+  input_tokens: z.int().optional(),
+  output_tokens: z.int().optional(),
+  type: AnthropicCompactionUsageIterationType$inboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    "cache_creation": "cacheCreation",
+    "cache_creation_input_tokens": "cacheCreationInputTokens",
+    "cache_read_input_tokens": "cacheReadInputTokens",
+    "input_tokens": "inputTokens",
+    "output_tokens": "outputTokens",
+  });
+});
+
+export function anthropicCompactionUsageIterationFromJSON(
+  jsonString: string,
+): SafeParseResult<AnthropicCompactionUsageIteration, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AnthropicCompactionUsageIteration$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AnthropicCompactionUsageIteration"),
+  );
+}

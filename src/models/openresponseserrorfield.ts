@@ -1,0 +1,73 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  OpenResponsesErrorMetadata,
+  OpenResponsesErrorMetadata$inboundSchema,
+} from "./openresponseserrormetadata.js";
+
+export const CodeEnum = {
+  ServerError: "server_error",
+  RateLimitExceeded: "rate_limit_exceeded",
+  InvalidPrompt: "invalid_prompt",
+  VectorStoreTimeout: "vector_store_timeout",
+  InvalidImage: "invalid_image",
+  InvalidImageFormat: "invalid_image_format",
+  InvalidBase64Image: "invalid_base64_image",
+  InvalidImageUrl: "invalid_image_url",
+  ImageTooLarge: "image_too_large",
+  ImageTooSmall: "image_too_small",
+  ImageParseError: "image_parse_error",
+  ImageContentPolicyViolation: "image_content_policy_violation",
+  InvalidImageMode: "invalid_image_mode",
+  ImageFileTooLarge: "image_file_too_large",
+  UnsupportedImageMediaType: "unsupported_image_media_type",
+  EmptyImageFile: "empty_image_file",
+  FailedToDownloadImage: "failed_to_download_image",
+  ImageFileNotFound: "image_file_not_found",
+  BioPolicy: "bio_policy",
+  CyberPolicy: "cyber_policy",
+  MisalignmentPolicyViolation: "misalignment_policy_violation",
+  DataResidencyMismatch: "data_residency_mismatch",
+} as const;
+export type CodeEnum = OpenEnum<typeof CodeEnum>;
+
+/**
+ * Error of a failed response; `metadata` carries Melara-specific details.
+ */
+export type OpenResponsesErrorField = {
+  code: CodeEnum;
+  message: string;
+  /**
+   * Melara-specific details of a failed response, such as the alignment object of an alignment error.
+   */
+  metadata?: OpenResponsesErrorMetadata | undefined;
+};
+
+/** @internal */
+export const CodeEnum$inboundSchema: z.ZodType<CodeEnum, unknown> = openEnums
+  .inboundSchema(CodeEnum);
+
+/** @internal */
+export const OpenResponsesErrorField$inboundSchema: z.ZodType<
+  OpenResponsesErrorField,
+  unknown
+> = z.object({
+  code: CodeEnum$inboundSchema,
+  message: z.string(),
+  metadata: OpenResponsesErrorMetadata$inboundSchema.optional(),
+});
+
+export function openResponsesErrorFieldFromJSON(
+  jsonString: string,
+): SafeParseResult<OpenResponsesErrorField, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OpenResponsesErrorField$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OpenResponsesErrorField"),
+  );
+}

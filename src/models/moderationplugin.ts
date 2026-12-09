@@ -1,0 +1,26 @@
+import * as z from "zod/v4";
+
+export type ModerationPlugin = {
+  id: "moderation";
+};
+
+/** @internal */
+export type ModerationPlugin$Outbound = {
+  id: "moderation";
+};
+
+/** @internal */
+export const ModerationPlugin$outboundSchema: z.ZodType<
+  ModerationPlugin$Outbound,
+  ModerationPlugin
+> = z.object({
+  id: z.literal("moderation"),
+});
+
+export function moderationPluginToJSON(
+  moderationPlugin: ModerationPlugin,
+): string {
+  return JSON.stringify(
+    ModerationPlugin$outboundSchema.parse(moderationPlugin),
+  );
+}

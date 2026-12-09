@@ -1,0 +1,41 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  AlignmentRuleRecord,
+  AlignmentRuleRecord$inboundSchema,
+} from "./alignmentrulerecord.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type AlignmentAllowedCallRecord = {
+  /**
+   * Number of the record, from 1. A record is one evaluated assistant message; a model call of a server-tool loop that produces several messages has one record per message, and a retry continues the numbering.
+   */
+  call: number;
+  outcome: "allowed";
+  /**
+   * One record per rule, in the order of `rules` in the request.
+   */
+  rules: Array<AlignmentRuleRecord>;
+};
+
+/** @internal */
+export const AlignmentAllowedCallRecord$inboundSchema: z.ZodType<
+  AlignmentAllowedCallRecord,
+  unknown
+> = z.object({
+  call: z.int(),
+  outcome: z.literal("allowed"),
+  rules: z.array(AlignmentRuleRecord$inboundSchema),
+});
+
+export function alignmentAllowedCallRecordFromJSON(
+  jsonString: string,
+): SafeParseResult<AlignmentAllowedCallRecord, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AlignmentAllowedCallRecord$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AlignmentAllowedCallRecord"),
+  );
+}

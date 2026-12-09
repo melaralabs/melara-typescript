@@ -1,0 +1,43 @@
+import * as z from "zod/v4";
+import { ClosedEnum } from "../types/enums.js";
+
+export const ItemReferenceItemType = {
+  ItemReference: "item_reference",
+} as const;
+export type ItemReferenceItemType = ClosedEnum<typeof ItemReferenceItemType>;
+
+/**
+ * A reference to a previous response item by ID
+ */
+export type ItemReferenceItem = {
+  id: string;
+  type: ItemReferenceItemType;
+};
+
+/** @internal */
+export const ItemReferenceItemType$outboundSchema: z.ZodEnum<
+  typeof ItemReferenceItemType
+> = z.enum(ItemReferenceItemType);
+
+/** @internal */
+export type ItemReferenceItem$Outbound = {
+  id: string;
+  type: string;
+};
+
+/** @internal */
+export const ItemReferenceItem$outboundSchema: z.ZodType<
+  ItemReferenceItem$Outbound,
+  ItemReferenceItem
+> = z.object({
+  id: z.string(),
+  type: ItemReferenceItemType$outboundSchema,
+});
+
+export function itemReferenceItemToJSON(
+  itemReferenceItem: ItemReferenceItem,
+): string {
+  return JSON.stringify(
+    ItemReferenceItem$outboundSchema.parse(itemReferenceItem),
+  );
+}

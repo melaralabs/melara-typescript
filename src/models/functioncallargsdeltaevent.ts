@@ -1,0 +1,45 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Event emitted when function call arguments are being streamed
+ */
+export type FunctionCallArgsDeltaEvent = {
+  delta: string;
+  itemId: string;
+  outputIndex: number;
+  sequenceNumber: number;
+  type: "response.function_call_arguments.delta";
+};
+
+/** @internal */
+export const FunctionCallArgsDeltaEvent$inboundSchema: z.ZodType<
+  FunctionCallArgsDeltaEvent,
+  unknown
+> = z.object({
+  delta: z.string(),
+  item_id: z.string(),
+  output_index: z.int(),
+  sequence_number: z.int(),
+  type: z.literal("response.function_call_arguments.delta"),
+}).transform((v) => {
+  return remap$(v, {
+    "item_id": "itemId",
+    "output_index": "outputIndex",
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function functionCallArgsDeltaEventFromJSON(
+  jsonString: string,
+): SafeParseResult<FunctionCallArgsDeltaEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => FunctionCallArgsDeltaEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("FunctionCallArgsDeltaEvent"),
+  );
+}

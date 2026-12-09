@@ -1,0 +1,46 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  OpenResponsesResult,
+  OpenResponsesResult$inboundSchema,
+} from "./openresponsesresult.js";
+
+/**
+ * Event emitted when a response has completed successfully
+ */
+export type StreamEventsResponseCompleted = {
+  /**
+   * Complete non-streaming response from the Responses API
+   */
+  response: OpenResponsesResult;
+  sequenceNumber?: number | undefined;
+  type: "response.completed";
+};
+
+/** @internal */
+export const StreamEventsResponseCompleted$inboundSchema: z.ZodType<
+  StreamEventsResponseCompleted,
+  unknown
+> = z.object({
+  response: OpenResponsesResult$inboundSchema,
+  sequence_number: z.int().optional(),
+  type: z.literal("response.completed"),
+}).transform((v) => {
+  return remap$(v, {
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function streamEventsResponseCompletedFromJSON(
+  jsonString: string,
+): SafeParseResult<StreamEventsResponseCompleted, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => StreamEventsResponseCompleted$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("StreamEventsResponseCompleted"),
+  );
+}

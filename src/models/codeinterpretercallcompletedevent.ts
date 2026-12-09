@@ -1,0 +1,43 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Code interpreter call completed
+ */
+export type CodeInterpreterCallCompletedEvent = {
+  itemId: string;
+  outputIndex: number;
+  sequenceNumber: number;
+  type: "response.code_interpreter_call.completed";
+};
+
+/** @internal */
+export const CodeInterpreterCallCompletedEvent$inboundSchema: z.ZodType<
+  CodeInterpreterCallCompletedEvent,
+  unknown
+> = z.object({
+  item_id: z.string(),
+  output_index: z.int(),
+  sequence_number: z.int(),
+  type: z.literal("response.code_interpreter_call.completed"),
+}).transform((v) => {
+  return remap$(v, {
+    "item_id": "itemId",
+    "output_index": "outputIndex",
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function codeInterpreterCallCompletedEventFromJSON(
+  jsonString: string,
+): SafeParseResult<CodeInterpreterCallCompletedEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => CodeInterpreterCallCompletedEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("CodeInterpreterCallCompletedEvent"),
+  );
+}

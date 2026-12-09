@@ -1,0 +1,39 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+
+/**
+ * Streaming configuration options
+ */
+export type ChatStreamOptions = {
+  /**
+   * Deprecated: This field has no effect. Full usage details are always included.
+   *
+   * @deprecated field: This will be removed in a future release, please migrate away from it as soon as possible.
+   */
+  includeUsage?: boolean | undefined;
+};
+
+/** @internal */
+export type ChatStreamOptions$Outbound = {
+  include_usage?: boolean | undefined;
+};
+
+/** @internal */
+export const ChatStreamOptions$outboundSchema: z.ZodType<
+  ChatStreamOptions$Outbound,
+  ChatStreamOptions
+> = z.object({
+  includeUsage: z.boolean().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    includeUsage: "include_usage",
+  });
+});
+
+export function chatStreamOptionsToJSON(
+  chatStreamOptions: ChatStreamOptions,
+): string {
+  return JSON.stringify(
+    ChatStreamOptions$outboundSchema.parse(chatStreamOptions),
+  );
+}

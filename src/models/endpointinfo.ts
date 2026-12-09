@@ -1,0 +1,29 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type EndpointInfo = {
+  model: string;
+  provider: string;
+  selected: boolean;
+};
+
+/** @internal */
+export const EndpointInfo$inboundSchema: z.ZodType<EndpointInfo, unknown> = z
+  .object({
+    model: z.string(),
+    provider: z.string(),
+    selected: z.boolean(),
+  });
+
+export function endpointInfoFromJSON(
+  jsonString: string,
+): SafeParseResult<EndpointInfo, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => EndpointInfo$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("EndpointInfo"),
+  );
+}

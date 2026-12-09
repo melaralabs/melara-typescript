@@ -1,0 +1,27 @@
+import * as z from "zod/v4";
+
+export type MultimodalMedia = {
+  data: string;
+  format?: string | undefined;
+};
+
+/** @internal */
+export type MultimodalMedia$Outbound = {
+  data: string;
+  format?: string | undefined;
+};
+
+/** @internal */
+export const MultimodalMedia$outboundSchema: z.ZodType<
+  MultimodalMedia$Outbound,
+  MultimodalMedia
+> = z.object({
+  data: z.string(),
+  format: z.string().optional(),
+});
+
+export function multimodalMediaToJSON(
+  multimodalMedia: MultimodalMedia,
+): string {
+  return JSON.stringify(MultimodalMedia$outboundSchema.parse(multimodalMedia));
+}

@@ -1,0 +1,37 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  ImageGenerationStatus,
+  ImageGenerationStatus$inboundSchema,
+} from "./imagegenerationstatus.js";
+
+export type OutputItemImageGenerationCall = {
+  id: string;
+  result: string | null;
+  status: ImageGenerationStatus;
+  type: "image_generation_call";
+};
+
+/** @internal */
+export const OutputItemImageGenerationCall$inboundSchema: z.ZodType<
+  OutputItemImageGenerationCall,
+  unknown
+> = z.object({
+  id: z.string(),
+  result: z.nullable(z.string()).default(null),
+  status: ImageGenerationStatus$inboundSchema,
+  type: z.literal("image_generation_call"),
+});
+
+export function outputItemImageGenerationCallFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputItemImageGenerationCall, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputItemImageGenerationCall$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputItemImageGenerationCall"),
+  );
+}

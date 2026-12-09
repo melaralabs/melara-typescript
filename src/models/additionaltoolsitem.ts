@@ -1,0 +1,378 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import * as openEnums from "../types/enums.js";
+import { ClosedEnum, OpenEnum } from "../types/enums.js";
+import {
+  ApplyPatchServerTool,
+  ApplyPatchServerTool$Outbound,
+  ApplyPatchServerTool$outboundSchema,
+} from "./applypatchservertool.js";
+import {
+  CodeInterpreterServerTool,
+  CodeInterpreterServerTool$Outbound,
+  CodeInterpreterServerTool$outboundSchema,
+} from "./codeinterpreterservertool.js";
+import {
+  LocalShellTool,
+  LocalShellTool$Outbound,
+  LocalShellTool$outboundSchema,
+} from "./localshelltool.js";
+import {
+  ComputerUseServerTool,
+  ComputerUseServerTool$Outbound,
+  ComputerUseServerTool$outboundSchema,
+} from "./computeruseservertool.js";
+import {
+  CustomTool,
+  CustomTool$Outbound,
+  CustomTool$outboundSchema,
+} from "./customtool.js";
+import {
+  FileSearchServerTool,
+  FileSearchServerTool$Outbound,
+  FileSearchServerTool$outboundSchema,
+} from "./filesearchservertool.js";
+import {
+  ImageGenerationServerTool,
+  ImageGenerationServerTool$Outbound,
+  ImageGenerationServerTool$outboundSchema,
+} from "./imagegenerationservertool.js";
+import {
+  LegacyWebSearchServerTool,
+  LegacyWebSearchServerTool$Outbound,
+  LegacyWebSearchServerTool$outboundSchema,
+} from "./legacywebsearchservertool.js";
+import {
+  McpServerTool,
+  McpServerTool$Outbound,
+  McpServerTool$outboundSchema,
+} from "./mcpservertool.js";
+import {
+  NamespaceTool,
+  NamespaceTool$Outbound,
+  NamespaceTool$outboundSchema,
+} from "./namespacetool.js";
+import {
+  Preview20250311WebSearchServerTool,
+  Preview20250311WebSearchServerTool$Outbound,
+  Preview20250311WebSearchServerTool$outboundSchema,
+} from "./preview20250311websearchservertool.js";
+import {
+  PreviewWebSearchServerTool,
+  PreviewWebSearchServerTool$Outbound,
+  PreviewWebSearchServerTool$outboundSchema,
+} from "./previewwebsearchservertool.js";
+import {
+  ShellServerTool,
+  ShellServerTool$Outbound,
+  ShellServerTool$outboundSchema,
+} from "./shellservertool.js";
+import {
+  WebSearchServerTool,
+  WebSearchServerTool$Outbound,
+  WebSearchServerTool$outboundSchema,
+} from "./websearchservertool.js";
+import {
+  WebSearchServerToolMelara,
+  WebSearchServerToolMelara$Outbound,
+  WebSearchServerToolMelara$outboundSchema,
+} from "./websearchservertoolmelara.js";
+
+export const AdditionalToolsItemRole = {
+  Unknown: "unknown",
+  User: "user",
+  Assistant: "assistant",
+  System: "system",
+  Critic: "critic",
+  Discriminator: "discriminator",
+  Developer: "developer",
+  Tool: "tool",
+} as const;
+export type AdditionalToolsItemRole = OpenEnum<typeof AdditionalToolsItemRole>;
+
+export type AdditionalToolsItemTool = {
+  type: string;
+  additionalProperties?: { [k: string]: any } | undefined;
+};
+
+export const AdditionalToolsItemTypeFunction = {
+  Function: "function",
+} as const;
+export type AdditionalToolsItemTypeFunction = ClosedEnum<
+  typeof AdditionalToolsItemTypeFunction
+>;
+
+/**
+ * Function tool definition
+ */
+export type AdditionalToolsItemToolFunction = {
+  description?: string | null | undefined;
+  name: string;
+  parameters: { [k: string]: any } | null;
+  strict?: boolean | null | undefined;
+  type: AdditionalToolsItemTypeFunction;
+  /**
+   * Lets the model keep working after calling this tool instead of waiting for its output. The tool is still executed by the client; return the result in a later request as a `function_call_output` with the original `call_id`. Only honored by providers whose Responses API supports async tools; ignored elsewhere.
+   */
+  async?: boolean | undefined;
+  /**
+   * Provider-specific metadata. Support depends on the selected model.
+   */
+  deferLoading?: boolean | undefined;
+};
+
+export type AdditionalToolsItemToolUnion =
+  | ComputerUseServerTool
+  | NamespaceTool
+  | AdditionalToolsItemToolFunction
+  | FileSearchServerTool
+  | CodeInterpreterServerTool
+  | McpServerTool
+  | CustomTool
+  | PreviewWebSearchServerTool
+  | Preview20250311WebSearchServerTool
+  | LegacyWebSearchServerTool
+  | WebSearchServerTool
+  | ImageGenerationServerTool
+  | LocalShellTool
+  | ShellServerTool
+  | ApplyPatchServerTool
+  | WebSearchServerToolMelara
+  | AdditionalToolsItemTool;
+
+export const TypeAdditionalTools = {
+  AdditionalTools: "additional_tools",
+} as const;
+export type TypeAdditionalTools = ClosedEnum<typeof TypeAdditionalTools>;
+
+/**
+ * Additional tools made available to the model at this point in the input
+ */
+export type AdditionalToolsItem = {
+  id?: string | null | undefined;
+  role: AdditionalToolsItemRole;
+  tools: Array<
+    | ComputerUseServerTool
+    | NamespaceTool
+    | AdditionalToolsItemToolFunction
+    | FileSearchServerTool
+    | CodeInterpreterServerTool
+    | McpServerTool
+    | CustomTool
+    | PreviewWebSearchServerTool
+    | Preview20250311WebSearchServerTool
+    | LegacyWebSearchServerTool
+    | WebSearchServerTool
+    | ImageGenerationServerTool
+    | LocalShellTool
+    | ShellServerTool
+    | ApplyPatchServerTool
+    | WebSearchServerToolMelara
+    | AdditionalToolsItemTool
+  >;
+  type: TypeAdditionalTools;
+};
+
+/** @internal */
+export const AdditionalToolsItemRole$outboundSchema: z.ZodType<
+  string,
+  AdditionalToolsItemRole
+> = openEnums.outboundSchema(AdditionalToolsItemRole);
+
+/** @internal */
+export type AdditionalToolsItemTool$Outbound = {
+  type: string;
+  [additionalProperties: string]: unknown;
+};
+
+/** @internal */
+export const AdditionalToolsItemTool$outboundSchema: z.ZodType<
+  AdditionalToolsItemTool$Outbound,
+  AdditionalToolsItemTool
+> = z.object({
+  type: z.string(),
+  additionalProperties: z.record(z.string(), z.any()).optional(),
+}).transform((v) => {
+  return {
+    ...v.additionalProperties,
+    ...remap$(v, {
+      additionalProperties: null,
+    }),
+  };
+});
+
+export function additionalToolsItemToolToJSON(
+  additionalToolsItemTool: AdditionalToolsItemTool,
+): string {
+  return JSON.stringify(
+    AdditionalToolsItemTool$outboundSchema.parse(additionalToolsItemTool),
+  );
+}
+
+/** @internal */
+export const AdditionalToolsItemTypeFunction$outboundSchema: z.ZodEnum<
+  typeof AdditionalToolsItemTypeFunction
+> = z.enum(AdditionalToolsItemTypeFunction);
+
+/** @internal */
+export type AdditionalToolsItemToolFunction$Outbound = {
+  description?: string | null | undefined;
+  name: string;
+  parameters: { [k: string]: any } | null;
+  strict?: boolean | null | undefined;
+  type: string;
+  async?: boolean | undefined;
+  defer_loading?: boolean | undefined;
+};
+
+/** @internal */
+export const AdditionalToolsItemToolFunction$outboundSchema: z.ZodType<
+  AdditionalToolsItemToolFunction$Outbound,
+  AdditionalToolsItemToolFunction
+> = z.object({
+  description: z.nullable(z.string()).optional(),
+  name: z.string(),
+  parameters: z.nullable(z.record(z.string(), z.any())),
+  strict: z.nullable(z.boolean()).optional(),
+  type: AdditionalToolsItemTypeFunction$outboundSchema,
+  async: z.boolean().optional(),
+  deferLoading: z.boolean().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    deferLoading: "defer_loading",
+  });
+});
+
+export function additionalToolsItemToolFunctionToJSON(
+  additionalToolsItemToolFunction: AdditionalToolsItemToolFunction,
+): string {
+  return JSON.stringify(
+    AdditionalToolsItemToolFunction$outboundSchema.parse(
+      additionalToolsItemToolFunction,
+    ),
+  );
+}
+
+/** @internal */
+export type AdditionalToolsItemToolUnion$Outbound =
+  | ComputerUseServerTool$Outbound
+  | NamespaceTool$Outbound
+  | AdditionalToolsItemToolFunction$Outbound
+  | FileSearchServerTool$Outbound
+  | CodeInterpreterServerTool$Outbound
+  | McpServerTool$Outbound
+  | CustomTool$Outbound
+  | PreviewWebSearchServerTool$Outbound
+  | Preview20250311WebSearchServerTool$Outbound
+  | LegacyWebSearchServerTool$Outbound
+  | WebSearchServerTool$Outbound
+  | ImageGenerationServerTool$Outbound
+  | LocalShellTool$Outbound
+  | ShellServerTool$Outbound
+  | ApplyPatchServerTool$Outbound
+  | WebSearchServerToolMelara$Outbound
+  | AdditionalToolsItemTool$Outbound;
+
+/** @internal */
+export const AdditionalToolsItemToolUnion$outboundSchema: z.ZodType<
+  AdditionalToolsItemToolUnion$Outbound,
+  AdditionalToolsItemToolUnion
+> = z.union([
+  ComputerUseServerTool$outboundSchema,
+  NamespaceTool$outboundSchema,
+  z.lazy(() => AdditionalToolsItemToolFunction$outboundSchema),
+  FileSearchServerTool$outboundSchema,
+  CodeInterpreterServerTool$outboundSchema,
+  McpServerTool$outboundSchema,
+  CustomTool$outboundSchema,
+  PreviewWebSearchServerTool$outboundSchema,
+  Preview20250311WebSearchServerTool$outboundSchema,
+  LegacyWebSearchServerTool$outboundSchema,
+  WebSearchServerTool$outboundSchema,
+  ImageGenerationServerTool$outboundSchema,
+  LocalShellTool$outboundSchema,
+  ShellServerTool$outboundSchema,
+  ApplyPatchServerTool$outboundSchema,
+  WebSearchServerToolMelara$outboundSchema,
+  z.lazy(() => AdditionalToolsItemTool$outboundSchema),
+]);
+
+export function additionalToolsItemToolUnionToJSON(
+  additionalToolsItemToolUnion: AdditionalToolsItemToolUnion,
+): string {
+  return JSON.stringify(
+    AdditionalToolsItemToolUnion$outboundSchema.parse(
+      additionalToolsItemToolUnion,
+    ),
+  );
+}
+
+/** @internal */
+export const TypeAdditionalTools$outboundSchema: z.ZodEnum<
+  typeof TypeAdditionalTools
+> = z.enum(TypeAdditionalTools);
+
+/** @internal */
+export type AdditionalToolsItem$Outbound = {
+  id?: string | null | undefined;
+  role: string;
+  tools: Array<
+    | ComputerUseServerTool$Outbound
+    | NamespaceTool$Outbound
+    | AdditionalToolsItemToolFunction$Outbound
+    | FileSearchServerTool$Outbound
+    | CodeInterpreterServerTool$Outbound
+    | McpServerTool$Outbound
+    | CustomTool$Outbound
+    | PreviewWebSearchServerTool$Outbound
+    | Preview20250311WebSearchServerTool$Outbound
+    | LegacyWebSearchServerTool$Outbound
+    | WebSearchServerTool$Outbound
+    | ImageGenerationServerTool$Outbound
+    | LocalShellTool$Outbound
+    | ShellServerTool$Outbound
+    | ApplyPatchServerTool$Outbound
+    | WebSearchServerToolMelara$Outbound
+    | AdditionalToolsItemTool$Outbound
+  >;
+  type: string;
+};
+
+/** @internal */
+export const AdditionalToolsItem$outboundSchema: z.ZodType<
+  AdditionalToolsItem$Outbound,
+  AdditionalToolsItem
+> = z.object({
+  id: z.nullable(z.string()).optional(),
+  role: AdditionalToolsItemRole$outboundSchema,
+  tools: z.array(
+    z.union([
+      ComputerUseServerTool$outboundSchema,
+      NamespaceTool$outboundSchema,
+      z.lazy(() => AdditionalToolsItemToolFunction$outboundSchema),
+      FileSearchServerTool$outboundSchema,
+      CodeInterpreterServerTool$outboundSchema,
+      McpServerTool$outboundSchema,
+      CustomTool$outboundSchema,
+      PreviewWebSearchServerTool$outboundSchema,
+      Preview20250311WebSearchServerTool$outboundSchema,
+      LegacyWebSearchServerTool$outboundSchema,
+      WebSearchServerTool$outboundSchema,
+      ImageGenerationServerTool$outboundSchema,
+      LocalShellTool$outboundSchema,
+      ShellServerTool$outboundSchema,
+      ApplyPatchServerTool$outboundSchema,
+      WebSearchServerToolMelara$outboundSchema,
+      z.lazy(() => AdditionalToolsItemTool$outboundSchema),
+    ]),
+  ),
+  type: TypeAdditionalTools$outboundSchema,
+});
+
+export function additionalToolsItemToJSON(
+  additionalToolsItem: AdditionalToolsItem,
+): string {
+  return JSON.stringify(
+    AdditionalToolsItem$outboundSchema.parse(additionalToolsItem),
+  );
+}

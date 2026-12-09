@@ -1,0 +1,60 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  ChatAssistantMessage,
+  ChatAssistantMessage$inboundSchema,
+} from "./chatassistantmessage.js";
+import {
+  ChatFinishReasonEnum,
+  ChatFinishReasonEnum$inboundSchema,
+} from "./chatfinishreasonenum.js";
+import {
+  ChatTokenLogprobs,
+  ChatTokenLogprobs$inboundSchema,
+} from "./chattokenlogprobs.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Chat completion choice
+ */
+export type ChatChoice = {
+  finishReason: ChatFinishReasonEnum | null;
+  /**
+   * Choice index
+   */
+  index: number;
+  /**
+   * Log probabilities for the completion
+   */
+  logprobs?: ChatTokenLogprobs | null | undefined;
+  /**
+   * Assistant message for requests and responses
+   */
+  message: ChatAssistantMessage;
+};
+
+/** @internal */
+export const ChatChoice$inboundSchema: z.ZodType<ChatChoice, unknown> = z
+  .object({
+    finish_reason: z.nullable(ChatFinishReasonEnum$inboundSchema),
+    index: z.int(),
+    logprobs: z.nullable(ChatTokenLogprobs$inboundSchema).optional(),
+    message: ChatAssistantMessage$inboundSchema,
+  }).transform((v) => {
+    return remap$(v, {
+      "finish_reason": "finishReason",
+    });
+  });
+
+export function chatChoiceFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatChoice, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatChoice$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatChoice"),
+  );
+}

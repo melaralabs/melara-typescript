@@ -1,0 +1,86 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Video processing mode. `agentic` enables agentic video processing and `static` forces fixed-rate frame sampling on providers that support it (currently Google Gemini).
+ */
+export const ChatContentVideoInputProcessing = {
+  Agentic: "agentic",
+  Static: "static",
+} as const;
+/**
+ * Video processing mode. `agentic` enables agentic video processing and `static` forces fixed-rate frame sampling on providers that support it (currently Google Gemini).
+ */
+export type ChatContentVideoInputProcessing = OpenEnum<
+  typeof ChatContentVideoInputProcessing
+>;
+
+/**
+ * Video input object
+ */
+export type ChatContentVideoInput = {
+  /**
+   * Video processing mode. `agentic` enables agentic video processing and `static` forces fixed-rate frame sampling on providers that support it (currently Google Gemini).
+   */
+  processing?: ChatContentVideoInputProcessing | undefined;
+  /**
+   * URL of the video (data: URLs supported)
+   */
+  url: string;
+};
+
+/** @internal */
+export const ChatContentVideoInputProcessing$inboundSchema: z.ZodType<
+  ChatContentVideoInputProcessing,
+  unknown
+> = openEnums.inboundSchema(ChatContentVideoInputProcessing);
+/** @internal */
+export const ChatContentVideoInputProcessing$outboundSchema: z.ZodType<
+  string,
+  ChatContentVideoInputProcessing
+> = openEnums.outboundSchema(ChatContentVideoInputProcessing);
+
+/** @internal */
+export const ChatContentVideoInput$inboundSchema: z.ZodType<
+  ChatContentVideoInput,
+  unknown
+> = z.object({
+  processing: ChatContentVideoInputProcessing$inboundSchema.optional(),
+  url: z.string(),
+});
+/** @internal */
+export type ChatContentVideoInput$Outbound = {
+  processing?: string | undefined;
+  url: string;
+};
+
+/** @internal */
+export const ChatContentVideoInput$outboundSchema: z.ZodType<
+  ChatContentVideoInput$Outbound,
+  ChatContentVideoInput
+> = z.object({
+  processing: ChatContentVideoInputProcessing$outboundSchema.optional(),
+  url: z.string(),
+});
+
+export function chatContentVideoInputToJSON(
+  chatContentVideoInput: ChatContentVideoInput,
+): string {
+  return JSON.stringify(
+    ChatContentVideoInput$outboundSchema.parse(chatContentVideoInput),
+  );
+}
+export function chatContentVideoInputFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatContentVideoInput, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatContentVideoInput$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatContentVideoInput"),
+  );
+}

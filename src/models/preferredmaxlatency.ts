@@ -1,0 +1,30 @@
+import * as z from "zod/v4";
+import {
+  PercentileLatencyCutoffs,
+  PercentileLatencyCutoffs$Outbound,
+  PercentileLatencyCutoffs$outboundSchema,
+} from "./percentilelatencycutoffs.js";
+
+/**
+ * Preferred maximum latency (in seconds). Can be a number (applies to p50) or an object with percentile-specific cutoffs. Endpoints above the threshold(s) may still be used, but are deprioritized in routing. When using fallback models, this may cause a fallback model to be used instead of the primary model if it meets the threshold.
+ */
+export type PreferredMaxLatency = number | PercentileLatencyCutoffs;
+
+/** @internal */
+export type PreferredMaxLatency$Outbound =
+  | number
+  | PercentileLatencyCutoffs$Outbound;
+
+/** @internal */
+export const PreferredMaxLatency$outboundSchema: z.ZodType<
+  PreferredMaxLatency$Outbound,
+  PreferredMaxLatency
+> = z.union([z.number(), PercentileLatencyCutoffs$outboundSchema]);
+
+export function preferredMaxLatencyToJSON(
+  preferredMaxLatency: PreferredMaxLatency,
+): string {
+  return JSON.stringify(
+    PreferredMaxLatency$outboundSchema.parse(preferredMaxLatency),
+  );
+}

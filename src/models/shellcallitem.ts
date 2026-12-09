@@ -1,0 +1,102 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { ClosedEnum } from "../types/enums.js";
+import {
+  ToolCallStatus,
+  ToolCallStatus$outboundSchema,
+} from "./toolcallstatus.js";
+
+export type ShellCallItemAction = {
+  commands: Array<string>;
+  maxOutputLength?: number | null | undefined;
+  timeoutMs?: number | null | undefined;
+};
+
+export const ShellCallItemType = {
+  ShellCall: "shell_call",
+} as const;
+export type ShellCallItemType = ClosedEnum<typeof ShellCallItemType>;
+
+/**
+ * A shell command execution call (newer variant)
+ */
+export type ShellCallItem = {
+  action: ShellCallItemAction;
+  /**
+   * The raw tool-call arguments string as emitted by the model. Echo back unchanged when replaying history; used verbatim to preserve provider prompt-cache prefixes.
+   */
+  arguments?: string | null | undefined;
+  callId: string;
+  environment?: any | undefined;
+  id?: string | null | undefined;
+  status?: ToolCallStatus | null | undefined;
+  type: ShellCallItemType;
+};
+
+/** @internal */
+export type ShellCallItemAction$Outbound = {
+  commands: Array<string>;
+  max_output_length?: number | null | undefined;
+  timeout_ms?: number | null | undefined;
+};
+
+/** @internal */
+export const ShellCallItemAction$outboundSchema: z.ZodType<
+  ShellCallItemAction$Outbound,
+  ShellCallItemAction
+> = z.object({
+  commands: z.array(z.string()),
+  maxOutputLength: z.nullable(z.int()).optional(),
+  timeoutMs: z.nullable(z.int()).optional(),
+}).transform((v) => {
+  return remap$(v, {
+    maxOutputLength: "max_output_length",
+    timeoutMs: "timeout_ms",
+  });
+});
+
+export function shellCallItemActionToJSON(
+  shellCallItemAction: ShellCallItemAction,
+): string {
+  return JSON.stringify(
+    ShellCallItemAction$outboundSchema.parse(shellCallItemAction),
+  );
+}
+
+/** @internal */
+export const ShellCallItemType$outboundSchema: z.ZodEnum<
+  typeof ShellCallItemType
+> = z.enum(ShellCallItemType);
+
+/** @internal */
+export type ShellCallItem$Outbound = {
+  action: ShellCallItemAction$Outbound;
+  arguments?: string | null | undefined;
+  call_id: string;
+  environment?: any | undefined;
+  id?: string | null | undefined;
+  status?: string | null | undefined;
+  type: string;
+};
+
+/** @internal */
+export const ShellCallItem$outboundSchema: z.ZodType<
+  ShellCallItem$Outbound,
+  ShellCallItem
+> = z.object({
+  action: z.lazy(() => ShellCallItemAction$outboundSchema),
+  arguments: z.nullable(z.string()).optional(),
+  callId: z.string(),
+  environment: z.any().optional(),
+  id: z.nullable(z.string()).optional(),
+  status: z.nullable(ToolCallStatus$outboundSchema).optional(),
+  type: ShellCallItemType$outboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    callId: "call_id",
+  });
+});
+
+export function shellCallItemToJSON(shellCallItem: ShellCallItem): string {
+  return JSON.stringify(ShellCallItem$outboundSchema.parse(shellCallItem));
+}

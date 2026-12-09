@@ -1,0 +1,140 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Image detail level for vision models. `original` is an Melara extension (not in the OpenAI Chat Completions spec) requesting true original-resolution media; it is downgraded to `high` for providers that lack an original-resolution tier.
+ */
+export const ChatContentImageDetail = {
+  Auto: "auto",
+  Low: "low",
+  High: "high",
+  Original: "original",
+} as const;
+/**
+ * Image detail level for vision models. `original` is an Melara extension (not in the OpenAI Chat Completions spec) requesting true original-resolution media; it is downgraded to `high` for providers that lack an original-resolution tier.
+ */
+export type ChatContentImageDetail = OpenEnum<typeof ChatContentImageDetail>;
+
+export type ChatContentImageImageUrl = {
+  /**
+   * Image detail level for vision models. `original` is an Melara extension (not in the OpenAI Chat Completions spec) requesting true original-resolution media; it is downgraded to `high` for providers that lack an original-resolution tier.
+   */
+  detail?: ChatContentImageDetail | undefined;
+  /**
+   * URL of the image (data: URLs supported)
+   */
+  url: string;
+};
+
+/**
+ * Image content part for vision models
+ */
+export type ChatContentImage = {
+  imageUrl: ChatContentImageImageUrl;
+  type: "image_url";
+};
+
+/** @internal */
+export const ChatContentImageDetail$inboundSchema: z.ZodType<
+  ChatContentImageDetail,
+  unknown
+> = openEnums.inboundSchema(ChatContentImageDetail);
+/** @internal */
+export const ChatContentImageDetail$outboundSchema: z.ZodType<
+  string,
+  ChatContentImageDetail
+> = openEnums.outboundSchema(ChatContentImageDetail);
+
+/** @internal */
+export const ChatContentImageImageUrl$inboundSchema: z.ZodType<
+  ChatContentImageImageUrl,
+  unknown
+> = z.object({
+  detail: ChatContentImageDetail$inboundSchema.optional(),
+  url: z.string(),
+});
+/** @internal */
+export type ChatContentImageImageUrl$Outbound = {
+  detail?: string | undefined;
+  url: string;
+};
+
+/** @internal */
+export const ChatContentImageImageUrl$outboundSchema: z.ZodType<
+  ChatContentImageImageUrl$Outbound,
+  ChatContentImageImageUrl
+> = z.object({
+  detail: ChatContentImageDetail$outboundSchema.optional(),
+  url: z.string(),
+});
+
+export function chatContentImageImageUrlToJSON(
+  chatContentImageImageUrl: ChatContentImageImageUrl,
+): string {
+  return JSON.stringify(
+    ChatContentImageImageUrl$outboundSchema.parse(chatContentImageImageUrl),
+  );
+}
+export function chatContentImageImageUrlFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatContentImageImageUrl, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatContentImageImageUrl$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatContentImageImageUrl"),
+  );
+}
+
+/** @internal */
+export const ChatContentImage$inboundSchema: z.ZodType<
+  ChatContentImage,
+  unknown
+> = z.object({
+  image_url: z.lazy(() => ChatContentImageImageUrl$inboundSchema),
+  type: z.literal("image_url"),
+}).transform((v) => {
+  return remap$(v, {
+    "image_url": "imageUrl",
+  });
+});
+/** @internal */
+export type ChatContentImage$Outbound = {
+  image_url: ChatContentImageImageUrl$Outbound;
+  type: "image_url";
+};
+
+/** @internal */
+export const ChatContentImage$outboundSchema: z.ZodType<
+  ChatContentImage$Outbound,
+  ChatContentImage
+> = z.object({
+  imageUrl: z.lazy(() => ChatContentImageImageUrl$outboundSchema),
+  type: z.literal("image_url"),
+}).transform((v) => {
+  return remap$(v, {
+    imageUrl: "image_url",
+  });
+});
+
+export function chatContentImageToJSON(
+  chatContentImage: ChatContentImage,
+): string {
+  return JSON.stringify(
+    ChatContentImage$outboundSchema.parse(chatContentImage),
+  );
+}
+export function chatContentImageFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatContentImage, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatContentImage$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatContentImage"),
+  );
+}

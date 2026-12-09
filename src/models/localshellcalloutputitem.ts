@@ -1,0 +1,55 @@
+import * as z from "zod/v4";
+import { ClosedEnum } from "../types/enums.js";
+import {
+  ToolCallStatus,
+  ToolCallStatus$outboundSchema,
+} from "./toolcallstatus.js";
+
+export const LocalShellCallOutputItemType = {
+  LocalShellCallOutput: "local_shell_call_output",
+} as const;
+export type LocalShellCallOutputItemType = ClosedEnum<
+  typeof LocalShellCallOutputItemType
+>;
+
+/**
+ * Output from a local shell command execution
+ */
+export type LocalShellCallOutputItem = {
+  id: string;
+  output: string;
+  status?: ToolCallStatus | null | undefined;
+  type: LocalShellCallOutputItemType;
+};
+
+/** @internal */
+export const LocalShellCallOutputItemType$outboundSchema: z.ZodEnum<
+  typeof LocalShellCallOutputItemType
+> = z.enum(LocalShellCallOutputItemType);
+
+/** @internal */
+export type LocalShellCallOutputItem$Outbound = {
+  id: string;
+  output: string;
+  status?: string | null | undefined;
+  type: string;
+};
+
+/** @internal */
+export const LocalShellCallOutputItem$outboundSchema: z.ZodType<
+  LocalShellCallOutputItem$Outbound,
+  LocalShellCallOutputItem
+> = z.object({
+  id: z.string(),
+  output: z.string(),
+  status: z.nullable(ToolCallStatus$outboundSchema).optional(),
+  type: LocalShellCallOutputItemType$outboundSchema,
+});
+
+export function localShellCallOutputItemToJSON(
+  localShellCallOutputItem: LocalShellCallOutputItem,
+): string {
+  return JSON.stringify(
+    LocalShellCallOutputItem$outboundSchema.parse(localShellCallOutputItem),
+  );
+}

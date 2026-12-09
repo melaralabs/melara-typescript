@@ -1,0 +1,98 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+/**
+ * Named cost/quality setting. Tiers select cost-percentile bands: low = [0, 20), medium = [20, 40), high = [40, 60), xhigh = [60, 80), and max = [80, 100]. Takes precedence over the deprecated numeric cost_quality_tradeoff when both are provided.
+ */
+export const AutoRouterPluginCostTier = {
+  Low: "low",
+  Medium: "medium",
+  High: "high",
+  Xhigh: "xhigh",
+  Max: "max",
+} as const;
+/**
+ * Named cost/quality setting. Tiers select cost-percentile bands: low = [0, 20), medium = [20, 40), high = [40, 60), xhigh = [60, 80), and max = [80, 100]. Takes precedence over the deprecated numeric cost_quality_tradeoff when both are provided.
+ */
+export type AutoRouterPluginCostTier = OpenEnum<
+  typeof AutoRouterPluginCostTier
+>;
+
+export type AutoRouterPlugin = {
+  /**
+   * List of model patterns to filter which models the auto-router can route between. Supports wildcards (e.g., "anthropic/*" matches all Anthropic models). Up to 1024 patterns, each at most 1024 characters, with 65536 total characters across all patterns. When not specified, every model ranked for the classified task type is a candidate, falling back to a default model set when rankings are unavailable.
+   */
+  allowedModels?: Array<string> | undefined;
+  /**
+   * Deprecated: Use cost_tier instead. Balances routing between cost and quality on a 0-10 scale. The auto-router ranks models for the classified task type by community spend share, then filters candidates by their average cost per generation for that task. Higher values favor cheaper models: 10 keeps only models around the cheapest 10th percentile, while 0 permits models up to the 90th percentile for cost. Defaults to 9 when no cost setting is provided. It remains supported and retains ceiling behavior, but cost_tier takes precedence when both are provided.
+   *
+   * @deprecated field: This will be removed in a future release, please migrate away from it as soon as possible.
+   */
+  costQualityTradeoff?: number | undefined;
+  /**
+   * Named cost/quality setting. Tiers select cost-percentile bands: low = [0, 20), medium = [20, 40), high = [40, 60), xhigh = [60, 80), and max = [80, 100]. Takes precedence over the deprecated numeric cost_quality_tradeoff when both are provided.
+   */
+  costTier?: AutoRouterPluginCostTier | undefined;
+  /**
+   * Set to false to disable the auto-router plugin for this request. Defaults to true.
+   */
+  enabled?: boolean | undefined;
+  /**
+   * List of model patterns to exclude from auto-router selection. Supports wildcards (e.g., "meta-llama/*" excludes all Llama models). Up to 1024 patterns, each at most 1024 characters, with 65536 total characters across all patterns. Applied after allowed_models, so an excluded pattern always wins over an allowed one.
+   */
+  excludedModels?: Array<string> | undefined;
+  id: "auto-router";
+  /**
+   * When true, reuses the model from the most recent assistant message's `model` attribute for subsequent turns. Defaults to false.
+   */
+  pinModel?: boolean | undefined;
+};
+
+/** @internal */
+export const AutoRouterPluginCostTier$outboundSchema: z.ZodType<
+  string,
+  AutoRouterPluginCostTier
+> = openEnums.outboundSchema(AutoRouterPluginCostTier);
+
+/** @internal */
+export type AutoRouterPlugin$Outbound = {
+  allowed_models?: Array<string> | undefined;
+  cost_quality_tradeoff?: number | undefined;
+  cost_tier?: string | undefined;
+  enabled?: boolean | undefined;
+  excluded_models?: Array<string> | undefined;
+  id: "auto-router";
+  pin_model?: boolean | undefined;
+};
+
+/** @internal */
+export const AutoRouterPlugin$outboundSchema: z.ZodType<
+  AutoRouterPlugin$Outbound,
+  AutoRouterPlugin
+> = z.object({
+  allowedModels: z.array(z.string()).optional(),
+  costQualityTradeoff: z.int().optional(),
+  costTier: AutoRouterPluginCostTier$outboundSchema.optional(),
+  enabled: z.boolean().optional(),
+  excludedModels: z.array(z.string()).optional(),
+  id: z.literal("auto-router"),
+  pinModel: z.boolean().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    allowedModels: "allowed_models",
+    costQualityTradeoff: "cost_quality_tradeoff",
+    costTier: "cost_tier",
+    excludedModels: "excluded_models",
+    pinModel: "pin_model",
+  });
+});
+
+export function autoRouterPluginToJSON(
+  autoRouterPlugin: AutoRouterPlugin,
+): string {
+  return JSON.stringify(
+    AutoRouterPlugin$outboundSchema.parse(autoRouterPlugin),
+  );
+}

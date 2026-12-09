@@ -1,0 +1,44 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+/**
+ * Canonical Melara error type, stable across all API formats
+ */
+export const ApiErrorType = {
+  ContextLengthExceeded: "context_length_exceeded",
+  MaxTokensExceeded: "max_tokens_exceeded",
+  TokenLimitExceeded: "token_limit_exceeded",
+  StringTooLong: "string_too_long",
+  Authentication: "authentication",
+  PermissionDenied: "permission_denied",
+  PaymentRequired: "payment_required",
+  RateLimitExceeded: "rate_limit_exceeded",
+  ProviderOverloaded: "provider_overloaded",
+  ProviderUnavailable: "provider_unavailable",
+  InvalidRequest: "invalid_request",
+  InvalidPrompt: "invalid_prompt",
+  NotFound: "not_found",
+  PreconditionFailed: "precondition_failed",
+  PayloadTooLarge: "payload_too_large",
+  Unprocessable: "unprocessable",
+  ContentPolicyViolation: "content_policy_violation",
+  Refusal: "refusal",
+  InvalidImage: "invalid_image",
+  ImageTooLarge: "image_too_large",
+  ImageTooSmall: "image_too_small",
+  UnsupportedImageFormat: "unsupported_image_format",
+  ImageNotFound: "image_not_found",
+  ImageDownloadFailed: "image_download_failed",
+  Server: "server",
+  Timeout: "timeout",
+  Unmapped: "unmapped",
+} as const;
+/**
+ * Canonical Melara error type, stable across all API formats
+ */
+export type ApiErrorType = OpenEnum<typeof ApiErrorType>;
+
+/** @internal */
+export const ApiErrorType$inboundSchema: z.ZodType<ApiErrorType, unknown> =
+  openEnums.inboundSchema(ApiErrorType);

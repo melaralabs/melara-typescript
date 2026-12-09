@@ -1,0 +1,156 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import {
+  SearchQualityLevel,
+  SearchQualityLevel$outboundSchema,
+} from "./searchqualitylevel.js";
+import {
+  WebSearchConfig,
+  WebSearchConfig$Outbound,
+  WebSearchConfig$outboundSchema,
+} from "./websearchconfig.js";
+import {
+  WebSearchEngineEnum,
+  WebSearchEngineEnum$outboundSchema,
+} from "./websearchengineenum.js";
+import {
+  WebSearchMode,
+  WebSearchMode$outboundSchema,
+} from "./websearchmode.js";
+import {
+  WebSearchUserLocationServerTool,
+  WebSearchUserLocationServerTool$Outbound,
+  WebSearchUserLocationServerTool$outboundSchema,
+} from "./websearchuserlocationservertool.js";
+import {
+  XSearchOptions,
+  XSearchOptions$Outbound,
+  XSearchOptions$outboundSchema,
+} from "./xsearchoptions.js";
+
+export const ChatWebSearchShorthandType = {
+  WebSearch: "web_search",
+  WebSearchPreview: "web_search_preview",
+  WebSearchPreview20250311: "web_search_preview_2025_03_11",
+  WebSearch20250826: "web_search_2025_08_26",
+} as const;
+export type ChatWebSearchShorthandType = OpenEnum<
+  typeof ChatWebSearchShorthandType
+>;
+
+/**
+ * Web search tool using OpenAI Responses API syntax. Automatically converted to melara:web_search.
+ */
+export type ChatWebSearchShorthand = {
+  /**
+   * Limit search results to these domains. Supported by Exa, Firecrawl, Parallel, Perplexity, and most native providers (Anthropic, OpenAI, SpaceXAI). Cannot be used with excluded_domains.
+   */
+  allowedDomains?: Array<string> | undefined;
+  /**
+   * Which search engine to use. "auto" (default) uses native if the provider supports it, otherwise Exa. "native" forces the provider's built-in search. "exa" forces the Exa search API. "firecrawl" uses Firecrawl (requires BYOK). "parallel" uses the Parallel search API. "perplexity" uses the Perplexity Search API (raw ranked results).
+   */
+  engine?: WebSearchEngineEnum | undefined;
+  /**
+   * Exclude search results from these domains. Supported by Exa, Firecrawl, Parallel, Perplexity, Anthropic, OpenAI, and SpaceXAI. Cannot be used with allowed_domains.
+   */
+  excludedDomains?: Array<string> | undefined;
+  /**
+   * Exact maximum number of characters of content per search result. Applies to the Exa, Parallel, and Perplexity engines; ignored with native provider search and Firecrawl. For Exa, caps highlight content per result. For Parallel, caps excerpt content per result (default 1,500 when omitted). For Perplexity, maps to the native `max_tokens_per_page` parameter (converted from characters to tokens) and trims the response to the exact character cap. When both `max_characters` and `search_context_size` are set, `max_characters` takes precedence. When omitted, falls back to `search_context_size` mapping (Exa) or engine defaults (Parallel, Perplexity).
+   */
+  maxCharacters?: number | undefined;
+  /**
+   * Maximum number of search results to return per search call. Defaults to 5. Applies to Exa, Firecrawl, Parallel, and Perplexity engines; ignored with native provider search. Perplexity supports a maximum of 20; values above 20 are clamped.
+   */
+  maxResults?: number | undefined;
+  /**
+   * Maximum total number of search results across all search calls in a single request. Once this limit is reached, the tool will stop returning new results. Useful for controlling cost and context size in agentic loops. Defaults to 50 when not specified.
+   */
+  maxTotalResults?: number | undefined;
+  /**
+   * Maximum number of web searches the model may perform in a single request. Once reached, further search calls return an error result instead of executing. Applies to the Exa, Firecrawl, Parallel, and Perplexity engines. With native provider search, forwarded only to Anthropic (as `max_uses`); other native search providers have no equivalent parameter and ignore it.
+   */
+  maxUses?: number | undefined;
+  /**
+   * Engine-native search mode. Exa supports instant, fast, auto (default), deep-lite, deep, and deep-reasoning. Parallel supports turbo, fast, basic (default), and advanced. Modes unsupported by the selected engine are ignored.
+   */
+  mode?: WebSearchMode | undefined;
+  parameters?: WebSearchConfig | undefined;
+  /**
+   * How much context to retrieve per result. Applies to Exa, Parallel, and Perplexity engines; ignored with native provider search and Firecrawl. For Exa, pins a fixed per-result character cap (low=5,000, medium=15,000, high=30,000); when omitted, Exa picks an adaptive size per query and document (typically ~2,000–4,000 characters per result). For Parallel, controls the total characters across all results; when omitted, Parallel uses its own default size. For Perplexity, maps directly to the Search API's native search_context_size parameter. Overridden by `max_characters` when both are set.
+   */
+  searchContextSize?: SearchQualityLevel | undefined;
+  type: ChatWebSearchShorthandType;
+  /**
+   * Approximate user location for location-biased results.
+   */
+  userLocation?: WebSearchUserLocationServerTool | undefined;
+  /**
+   * Enable SpaceXAI X (Twitter) search alongside native web search, with optional filters. Only applies to SpaceXAI endpoints with native search; omit to search the web only. X search is billed separately by SpaceXAI, per post and per user profile fetched.
+   */
+  xSearch?: XSearchOptions | undefined;
+};
+
+/** @internal */
+export const ChatWebSearchShorthandType$outboundSchema: z.ZodType<
+  string,
+  ChatWebSearchShorthandType
+> = openEnums.outboundSchema(ChatWebSearchShorthandType);
+
+/** @internal */
+export type ChatWebSearchShorthand$Outbound = {
+  allowed_domains?: Array<string> | undefined;
+  engine?: string | undefined;
+  excluded_domains?: Array<string> | undefined;
+  max_characters?: number | undefined;
+  max_results?: number | undefined;
+  max_total_results?: number | undefined;
+  max_uses?: number | undefined;
+  mode?: string | undefined;
+  parameters?: WebSearchConfig$Outbound | undefined;
+  search_context_size?: string | undefined;
+  type: string;
+  user_location?: WebSearchUserLocationServerTool$Outbound | undefined;
+  x_search?: XSearchOptions$Outbound | undefined;
+};
+
+/** @internal */
+export const ChatWebSearchShorthand$outboundSchema: z.ZodType<
+  ChatWebSearchShorthand$Outbound,
+  ChatWebSearchShorthand
+> = z.object({
+  allowedDomains: z.array(z.string()).optional(),
+  engine: WebSearchEngineEnum$outboundSchema.optional(),
+  excludedDomains: z.array(z.string()).optional(),
+  maxCharacters: z.int().optional(),
+  maxResults: z.int().optional(),
+  maxTotalResults: z.int().optional(),
+  maxUses: z.int().optional(),
+  mode: WebSearchMode$outboundSchema.optional(),
+  parameters: WebSearchConfig$outboundSchema.optional(),
+  searchContextSize: SearchQualityLevel$outboundSchema.optional(),
+  type: ChatWebSearchShorthandType$outboundSchema,
+  userLocation: WebSearchUserLocationServerTool$outboundSchema.optional(),
+  xSearch: XSearchOptions$outboundSchema.optional(),
+}).transform((v) => {
+  return remap$(v, {
+    allowedDomains: "allowed_domains",
+    excludedDomains: "excluded_domains",
+    maxCharacters: "max_characters",
+    maxResults: "max_results",
+    maxTotalResults: "max_total_results",
+    maxUses: "max_uses",
+    searchContextSize: "search_context_size",
+    userLocation: "user_location",
+    xSearch: "x_search",
+  });
+});
+
+export function chatWebSearchShorthandToJSON(
+  chatWebSearchShorthand: ChatWebSearchShorthand,
+): string {
+  return JSON.stringify(
+    ChatWebSearchShorthand$outboundSchema.parse(chatWebSearchShorthand),
+  );
+}

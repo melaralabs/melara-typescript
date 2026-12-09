@@ -1,0 +1,35 @@
+import * as z from "zod/v4";
+import { en } from "../locales/en.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Error data for ProviderOverloadedResponse
+ */
+export type ProviderOverloadedResponseErrorData = {
+  code: number | string;
+  message: string;
+  metadata?: { [k: string]: any } | null | undefined;
+};
+
+/** @internal */
+export const ProviderOverloadedResponseErrorData$inboundSchema: z.ZodType<
+  ProviderOverloadedResponseErrorData,
+  unknown
+> = z.object({
+  code: z.union([z.int(), z.string()]),
+  message: z.string().default(en.apiError),
+  metadata: z.nullable(z.record(z.string(), z.any())).optional(),
+});
+
+export function providerOverloadedResponseErrorDataFromJSON(
+  jsonString: string,
+): SafeParseResult<ProviderOverloadedResponseErrorData, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) =>
+      ProviderOverloadedResponseErrorData$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ProviderOverloadedResponseErrorData"),
+  );
+}

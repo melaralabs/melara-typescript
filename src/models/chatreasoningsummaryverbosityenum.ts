@@ -1,0 +1,18 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const ChatReasoningSummaryVerbosityEnum = {
+  Auto: "auto",
+  Concise: "concise",
+  Detailed: "detailed",
+} as const;
+export type ChatReasoningSummaryVerbosityEnum = OpenEnum<
+  typeof ChatReasoningSummaryVerbosityEnum
+>;
+
+/** @internal */
+export const ChatReasoningSummaryVerbosityEnum$outboundSchema: z.ZodType<
+  string,
+  ChatReasoningSummaryVerbosityEnum
+> = openEnums.outboundSchema(ChatReasoningSummaryVerbosityEnum);

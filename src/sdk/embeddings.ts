@@ -1,0 +1,24 @@
+import { embeddingsGenerate } from "../funcs/embeddingsGenerate.js";
+import { ClientSDK, RequestOptions } from "../lib/sdks.js";
+import * as operations from "../models/operations/index.js";
+import { unwrapAsync } from "../types/fp.js";
+
+export class Embeddings extends ClientSDK {
+  /**
+   * Submit an embedding request
+   *
+   * @remarks
+   * Submits an embedding request to the embeddings router
+   */
+  async generate(
+    request: operations.CreateEmbeddingsRequest,
+    options?: RequestOptions,
+  ): Promise<operations.CreateEmbeddingsResponse> {
+    return unwrapAsync(embeddingsGenerate(
+      this,
+      request,
+      options,
+    ));
+  }
+
+}

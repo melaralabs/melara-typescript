@@ -1,0 +1,48 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Event emitted when reasoning text streaming is complete
+ */
+export type ReasoningDoneEvent = {
+  contentIndex: number;
+  itemId: string;
+  outputIndex: number;
+  sequenceNumber: number;
+  text: string;
+  type: "response.reasoning_text.done";
+};
+
+/** @internal */
+export const ReasoningDoneEvent$inboundSchema: z.ZodType<
+  ReasoningDoneEvent,
+  unknown
+> = z.object({
+  content_index: z.int(),
+  item_id: z.string(),
+  output_index: z.int(),
+  sequence_number: z.int(),
+  text: z.string(),
+  type: z.literal("response.reasoning_text.done"),
+}).transform((v) => {
+  return remap$(v, {
+    "content_index": "contentIndex",
+    "item_id": "itemId",
+    "output_index": "outputIndex",
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function reasoningDoneEventFromJSON(
+  jsonString: string,
+): SafeParseResult<ReasoningDoneEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ReasoningDoneEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ReasoningDoneEvent"),
+  );
+}

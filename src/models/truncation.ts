@@ -1,0 +1,13 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const Truncation = {
+  Auto: "auto",
+  Disabled: "disabled",
+} as const;
+export type Truncation = OpenEnum<typeof Truncation>;
+
+/** @internal */
+export const Truncation$inboundSchema: z.ZodType<Truncation, unknown> =
+  openEnums.inboundSchema(Truncation);

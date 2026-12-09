@@ -1,0 +1,18 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const ChatFinishReasonEnum = {
+  ToolCalls: "tool_calls",
+  Stop: "stop",
+  Length: "length",
+  ContentFilter: "content_filter",
+  Error: "error",
+} as const;
+export type ChatFinishReasonEnum = OpenEnum<typeof ChatFinishReasonEnum>;
+
+/** @internal */
+export const ChatFinishReasonEnum$inboundSchema: z.ZodType<
+  ChatFinishReasonEnum,
+  unknown
+> = openEnums.inboundSchema(ChatFinishReasonEnum);

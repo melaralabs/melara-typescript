@@ -1,0 +1,34 @@
+import * as z from "zod/v4";
+import { en } from "../locales/en.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Error data for ConflictResponse
+ */
+export type ConflictResponseErrorData = {
+  code: number | string;
+  message: string;
+  metadata?: { [k: string]: any } | null | undefined;
+};
+
+/** @internal */
+export const ConflictResponseErrorData$inboundSchema: z.ZodType<
+  ConflictResponseErrorData,
+  unknown
+> = z.object({
+  code: z.union([z.int(), z.string()]),
+  message: z.string().default(en.apiError),
+  metadata: z.nullable(z.record(z.string(), z.any())).optional(),
+});
+
+export function conflictResponseErrorDataFromJSON(
+  jsonString: string,
+): SafeParseResult<ConflictResponseErrorData, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ConflictResponseErrorData$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ConflictResponseErrorData"),
+  );
+}

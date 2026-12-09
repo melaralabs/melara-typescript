@@ -1,0 +1,17 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const OpenAIResponsesTruncation = {
+  Auto: "auto",
+  Disabled: "disabled",
+} as const;
+export type OpenAIResponsesTruncation = OpenEnum<
+  typeof OpenAIResponsesTruncation
+>;
+
+/** @internal */
+export const OpenAIResponsesTruncation$outboundSchema: z.ZodType<
+  string,
+  OpenAIResponsesTruncation
+> = openEnums.outboundSchema(OpenAIResponsesTruncation);

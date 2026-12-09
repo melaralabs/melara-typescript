@@ -1,0 +1,72 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const OutputCustomToolCallItemStatus = {
+  InProgress: "in_progress",
+  Completed: "completed",
+  Incomplete: "incomplete",
+} as const;
+export type OutputCustomToolCallItemStatus = OpenEnum<
+  typeof OutputCustomToolCallItemStatus
+>;
+
+/**
+ * A call to a custom (freeform-grammar) tool created by the model — distinct from `function_call`. Used for tools like `apply_patch` whose payload is opaque text rather than JSON arguments.
+ */
+export type OutputCustomToolCallItem = {
+  /**
+   * True when the model called a tool declared with `async: true` and may continue its turn before the output is returned. Return the result in a later request as a `function_call_output` with this `call_id`.
+   */
+  async?: boolean | undefined;
+  callId: string;
+  id?: string | undefined;
+  input: string;
+  name: string;
+  /**
+   * Namespace qualifier for tools registered as part of a namespace tool group (e.g. an MCP server)
+   */
+  namespace?: string | undefined;
+  status?: OutputCustomToolCallItemStatus | undefined;
+  type: "custom_tool_call";
+};
+
+/** @internal */
+export const OutputCustomToolCallItemStatus$inboundSchema: z.ZodType<
+  OutputCustomToolCallItemStatus,
+  unknown
+> = openEnums.inboundSchema(OutputCustomToolCallItemStatus);
+
+/** @internal */
+export const OutputCustomToolCallItem$inboundSchema: z.ZodType<
+  OutputCustomToolCallItem,
+  unknown
+> = z.object({
+  async: z.boolean().optional(),
+  call_id: z.string(),
+  id: z.string().optional(),
+  input: z.string(),
+  name: z.string(),
+  namespace: z.string().optional(),
+  status: OutputCustomToolCallItemStatus$inboundSchema.optional(),
+  type: z.literal("custom_tool_call"),
+}).transform((v) => {
+  return remap$(v, {
+    "call_id": "callId",
+  });
+});
+
+export function outputCustomToolCallItemFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputCustomToolCallItem, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputCustomToolCallItem$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputCustomToolCallItem"),
+  );
+}

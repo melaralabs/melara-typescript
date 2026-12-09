@@ -1,0 +1,120 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type ChatContentFileFile = {
+  /**
+   * File content as base64 data URL or URL
+   */
+  fileData?: string | undefined;
+  /**
+   * File ID for previously uploaded files
+   */
+  fileId?: string | undefined;
+  /**
+   * Original filename
+   */
+  filename?: string | undefined;
+};
+
+/**
+ * File content part for document processing
+ */
+export type ChatContentFile = {
+  file: ChatContentFileFile;
+  type: "file";
+};
+
+/** @internal */
+export const ChatContentFileFile$inboundSchema: z.ZodType<
+  ChatContentFileFile,
+  unknown
+> = z.object({
+  file_data: z.string().optional(),
+  file_id: z.string().optional(),
+  filename: z.string().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "file_data": "fileData",
+    "file_id": "fileId",
+  });
+});
+/** @internal */
+export type ChatContentFileFile$Outbound = {
+  file_data?: string | undefined;
+  file_id?: string | undefined;
+  filename?: string | undefined;
+};
+
+/** @internal */
+export const ChatContentFileFile$outboundSchema: z.ZodType<
+  ChatContentFileFile$Outbound,
+  ChatContentFileFile
+> = z.object({
+  fileData: z.string().optional(),
+  fileId: z.string().optional(),
+  filename: z.string().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    fileData: "file_data",
+    fileId: "file_id",
+  });
+});
+
+export function chatContentFileFileToJSON(
+  chatContentFileFile: ChatContentFileFile,
+): string {
+  return JSON.stringify(
+    ChatContentFileFile$outboundSchema.parse(chatContentFileFile),
+  );
+}
+export function chatContentFileFileFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatContentFileFile, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatContentFileFile$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatContentFileFile"),
+  );
+}
+
+/** @internal */
+export const ChatContentFile$inboundSchema: z.ZodType<
+  ChatContentFile,
+  unknown
+> = z.object({
+  file: z.lazy(() => ChatContentFileFile$inboundSchema),
+  type: z.literal("file"),
+});
+/** @internal */
+export type ChatContentFile$Outbound = {
+  file: ChatContentFileFile$Outbound;
+  type: "file";
+};
+
+/** @internal */
+export const ChatContentFile$outboundSchema: z.ZodType<
+  ChatContentFile$Outbound,
+  ChatContentFile
+> = z.object({
+  file: z.lazy(() => ChatContentFileFile$outboundSchema),
+  type: z.literal("file"),
+});
+
+export function chatContentFileToJSON(
+  chatContentFile: ChatContentFile,
+): string {
+  return JSON.stringify(ChatContentFile$outboundSchema.parse(chatContentFile));
+}
+export function chatContentFileFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatContentFile, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatContentFile$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatContentFile"),
+  );
+}

@@ -1,0 +1,39 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+
+/**
+ * Stop after the agent loop has executed this many steps.
+ */
+export type StopServerToolsWhenStepCountIs = {
+  stepCount: number;
+  type: "step_count_is";
+};
+
+/** @internal */
+export type StopServerToolsWhenStepCountIs$Outbound = {
+  step_count: number;
+  type: "step_count_is";
+};
+
+/** @internal */
+export const StopServerToolsWhenStepCountIs$outboundSchema: z.ZodType<
+  StopServerToolsWhenStepCountIs$Outbound,
+  StopServerToolsWhenStepCountIs
+> = z.object({
+  stepCount: z.int(),
+  type: z.literal("step_count_is"),
+}).transform((v) => {
+  return remap$(v, {
+    stepCount: "step_count",
+  });
+});
+
+export function stopServerToolsWhenStepCountIsToJSON(
+  stopServerToolsWhenStepCountIs: StopServerToolsWhenStepCountIs,
+): string {
+  return JSON.stringify(
+    StopServerToolsWhenStepCountIs$outboundSchema.parse(
+      stopServerToolsWhenStepCountIs,
+    ),
+  );
+}

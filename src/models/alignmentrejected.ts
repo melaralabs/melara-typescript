@@ -1,0 +1,36 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  AlignmentChatRejected,
+  AlignmentChatRejected$inboundSchema,
+} from "./alignmentchatrejected.js";
+import {
+  AlignmentResponsesRejected,
+  AlignmentResponsesRejected$inboundSchema,
+} from "./alignmentresponsesrejected.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type AlignmentRejected =
+  | AlignmentChatRejected
+  | Array<AlignmentResponsesRejected>;
+
+/** @internal */
+export const AlignmentRejected$inboundSchema: z.ZodType<
+  AlignmentRejected,
+  unknown
+> = z.union([
+  AlignmentChatRejected$inboundSchema,
+  z.array(AlignmentResponsesRejected$inboundSchema),
+]);
+
+export function alignmentRejectedFromJSON(
+  jsonString: string,
+): SafeParseResult<AlignmentRejected, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AlignmentRejected$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AlignmentRejected"),
+  );
+}

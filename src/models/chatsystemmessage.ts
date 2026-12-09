@@ -1,0 +1,124 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import {
+  ChatContentText,
+  ChatContentText$Outbound,
+  ChatContentText$outboundSchema,
+} from "./chatcontenttext.js";
+import {
+  ConfigurationUpdateReasoning,
+  ConfigurationUpdateReasoning$Outbound,
+  ConfigurationUpdateReasoning$outboundSchema,
+} from "./configurationupdatereasoning.js";
+
+/**
+ * Melara extension. Changes reasoning effort from this point in the conversation onward without invalidating the prompt cache for the preceding turns. Place it on a content-less system message (`content: ""`) directly before the user message it should apply to, and keep it at that position in later requests. Equivalent to the OpenAI Responses `configuration_update` input item and the Anthropic Messages per-message `output_config.effort`.
+ */
+export type ChatSystemMessageConfigurationUpdate = {
+  /**
+   * Reasoning settings applied from this point in the conversation onward
+   */
+  reasoning: ConfigurationUpdateReasoning;
+};
+
+/**
+ * System message content
+ */
+export type ChatSystemMessageContent = string | Array<ChatContentText>;
+
+/**
+ * System message for setting behavior
+ */
+export type ChatSystemMessage = {
+  /**
+   * Melara extension. Changes reasoning effort from this point in the conversation onward without invalidating the prompt cache for the preceding turns. Place it on a content-less system message (`content: ""`) directly before the user message it should apply to, and keep it at that position in later requests. Equivalent to the OpenAI Responses `configuration_update` input item and the Anthropic Messages per-message `output_config.effort`.
+   */
+  configurationUpdate?: ChatSystemMessageConfigurationUpdate | null | undefined;
+  /**
+   * System message content
+   */
+  content: string | Array<ChatContentText>;
+  /**
+   * Optional name for the system message
+   */
+  name?: string | undefined;
+  role: "system";
+};
+
+/** @internal */
+export type ChatSystemMessageConfigurationUpdate$Outbound = {
+  reasoning: ConfigurationUpdateReasoning$Outbound;
+};
+
+/** @internal */
+export const ChatSystemMessageConfigurationUpdate$outboundSchema: z.ZodType<
+  ChatSystemMessageConfigurationUpdate$Outbound,
+  ChatSystemMessageConfigurationUpdate
+> = z.object({
+  reasoning: ConfigurationUpdateReasoning$outboundSchema,
+});
+
+export function chatSystemMessageConfigurationUpdateToJSON(
+  chatSystemMessageConfigurationUpdate: ChatSystemMessageConfigurationUpdate,
+): string {
+  return JSON.stringify(
+    ChatSystemMessageConfigurationUpdate$outboundSchema.parse(
+      chatSystemMessageConfigurationUpdate,
+    ),
+  );
+}
+
+/** @internal */
+export type ChatSystemMessageContent$Outbound =
+  | string
+  | Array<ChatContentText$Outbound>;
+
+/** @internal */
+export const ChatSystemMessageContent$outboundSchema: z.ZodType<
+  ChatSystemMessageContent$Outbound,
+  ChatSystemMessageContent
+> = z.union([z.string(), z.array(ChatContentText$outboundSchema)]);
+
+export function chatSystemMessageContentToJSON(
+  chatSystemMessageContent: ChatSystemMessageContent,
+): string {
+  return JSON.stringify(
+    ChatSystemMessageContent$outboundSchema.parse(chatSystemMessageContent),
+  );
+}
+
+/** @internal */
+export type ChatSystemMessage$Outbound = {
+  configuration_update?:
+    | ChatSystemMessageConfigurationUpdate$Outbound
+    | null
+    | undefined;
+  content: string | Array<ChatContentText$Outbound>;
+  name?: string | undefined;
+  role: "system";
+};
+
+/** @internal */
+export const ChatSystemMessage$outboundSchema: z.ZodType<
+  ChatSystemMessage$Outbound,
+  ChatSystemMessage
+> = z.object({
+  configurationUpdate: z.nullable(
+    z.lazy(() => ChatSystemMessageConfigurationUpdate$outboundSchema),
+  ).optional(),
+  content: z.union([z.string(), z.array(ChatContentText$outboundSchema)]),
+  name: z.string().optional(),
+  role: z.literal("system"),
+}).transform((v) => {
+  return remap$(v, {
+    configurationUpdate: "configuration_update",
+  });
+});
+
+export function chatSystemMessageToJSON(
+  chatSystemMessage: ChatSystemMessage,
+): string {
+  return JSON.stringify(
+    ChatSystemMessage$outboundSchema.parse(chatSystemMessage),
+  );
+}

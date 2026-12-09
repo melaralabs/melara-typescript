@@ -1,0 +1,257 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../../lib/primitives.js";
+import { blobLikeSchema } from "../../types/blobs.js";
+import * as openEnums from "../../types/enums.js";
+import { OpenEnum } from "../../types/enums.js";
+
+export type CreateAudioTranscriptionsMultipartGlobals = {
+  /**
+   * The app identifier should be your app's URL and is used as the primary identifier for rankings.
+   *
+   * @remarks
+   * This is used to track API usage per application.
+   */
+  httpReferer?: string | undefined;
+  /**
+   * The app display name allows you to customize how your app appears in Melara's dashboard.
+   *
+   * @remarks
+   */
+  appTitle?: string | undefined;
+  /**
+   * Comma-separated list of app categories (e.g. "cli-agent,cloud-agent"). Used for marketplace rankings.
+   *
+   * @remarks
+   */
+  appCategories?: string | undefined;
+};
+
+export type CreateAudioTranscriptionsMultipartFile = {
+  fileName: string;
+  content: ReadableStream<Uint8Array> | Blob | ArrayBuffer | Uint8Array;
+};
+
+/**
+ * The response format. "json" (default) returns { text, usage }; "verbose_json" additionally returns task, language, duration, and segment-level timestamps (OpenAI-compatible providers only).
+ */
+export const ResponseFormat = {
+  Json: "json",
+  VerboseJson: "verbose_json",
+} as const;
+/**
+ * The response format. "json" (default) returns { text, usage }; "verbose_json" additionally returns task, language, duration, and segment-level timestamps (OpenAI-compatible providers only).
+ */
+export type ResponseFormat = OpenEnum<typeof ResponseFormat>;
+
+export const TimestampGranularities = {
+  Word: "word",
+  Segment: "segment",
+} as const;
+export type TimestampGranularities = OpenEnum<typeof TimestampGranularities>;
+
+export type CreateAudioTranscriptionsMultipartRequestBody = {
+  /**
+   * Label each word with the speaker who said it (words[].speaker, words[].speaker_label). Requires response_format "verbose_json" (400 otherwise); word timestamps are included even when timestamp_granularities[] omits "word". Only supported by some providers; 400 when the selected model cannot diarize.
+   */
+  diarize?: boolean | undefined;
+  /**
+   * The required audio file to transcribe, uploaded as multipart/form-data.
+   */
+  file: CreateAudioTranscriptionsMultipartFile | Blob;
+  guardrails?: Array<string> | undefined;
+  /**
+   * Domain terms, names, or phrases to bias recognition toward; repeat the part once per term (keyterms=... is also accepted). Only supported by some providers; 400 when the selected model cannot use keyterms.
+   */
+  keyterms?: Array<string> | undefined;
+  /**
+   * The language of the input audio (ISO-639-1).
+   */
+  language?: string | undefined;
+  /**
+   * The model to use for transcription.
+   */
+  model: string;
+  /**
+   * The response format. "json" (default) returns { text, usage }; "verbose_json" additionally returns task, language, duration, and segment-level timestamps (OpenAI-compatible providers only).
+   */
+  responseFormat?: ResponseFormat | undefined;
+  /**
+   * A unique identifier for grouping related requests (e.g., a conversation or agent workflow). Used for observability grouping in Broadcast and private logging; never sent to the provider. If provided in both the request body and the x-session-id header, the body value takes precedence.
+   */
+  sessionId?: string | undefined;
+  /**
+   * The sampling temperature.
+   */
+  temperature?: number | undefined;
+  /**
+   * Timestamp detail levels to include when response_format is "verbose_json". "word" additionally returns word-level timestamps in the words array.
+   */
+  timestampGranularities?: Array<TimestampGranularities> | undefined;
+  /**
+   * JSON-encoded trace metadata object (trace_id, trace_name, span_name, generation_name, parent_span_id and custom keys) attached to the Broadcast trace. Must decode to a JSON object.
+   */
+  trace?: string | undefined;
+  /**
+   * A unique identifier representing your end-user. Forwarded to Broadcast and private logging as the end-user id; never sent to the provider.
+   */
+  user?: string | undefined;
+};
+
+export type CreateAudioTranscriptionsMultipartRequest = {
+  /**
+   * The app identifier should be your app's URL and is used as the primary identifier for rankings.
+   *
+   * @remarks
+   * This is used to track API usage per application.
+   */
+  httpReferer?: string | undefined;
+  /**
+   * The app display name allows you to customize how your app appears in Melara's dashboard.
+   *
+   * @remarks
+   */
+  appTitle?: string | undefined;
+  /**
+   * Comma-separated list of app categories (e.g. "cli-agent,cloud-agent"). Used for marketplace rankings.
+   *
+   * @remarks
+   */
+  appCategories?: string | undefined;
+  requestBody: CreateAudioTranscriptionsMultipartRequestBody;
+};
+
+/** @internal */
+export type CreateAudioTranscriptionsMultipartFile$Outbound = {
+  fileName: string;
+  content: ReadableStream<Uint8Array> | Blob | ArrayBuffer | Uint8Array;
+};
+
+/** @internal */
+export const CreateAudioTranscriptionsMultipartFile$outboundSchema: z.ZodType<
+  CreateAudioTranscriptionsMultipartFile$Outbound,
+  CreateAudioTranscriptionsMultipartFile
+> = z.object({
+  fileName: z.string(),
+  content: z.union([
+    z.custom<ReadableStream<Uint8Array>>(x => x instanceof ReadableStream),
+    z.custom<Blob>(x => x instanceof Blob),
+    z.custom<ArrayBuffer>(x => x instanceof ArrayBuffer),
+    z.custom<Uint8Array>(x => x instanceof Uint8Array),
+  ]),
+});
+
+export function createAudioTranscriptionsMultipartFileToJSON(
+  createAudioTranscriptionsMultipartFile:
+    CreateAudioTranscriptionsMultipartFile,
+): string {
+  return JSON.stringify(
+    CreateAudioTranscriptionsMultipartFile$outboundSchema.parse(
+      createAudioTranscriptionsMultipartFile,
+    ),
+  );
+}
+
+/** @internal */
+export const ResponseFormat$outboundSchema: z.ZodType<string, ResponseFormat> =
+  openEnums.outboundSchema(ResponseFormat);
+
+/** @internal */
+export const TimestampGranularities$outboundSchema: z.ZodType<
+  string,
+  TimestampGranularities
+> = openEnums.outboundSchema(TimestampGranularities);
+
+/** @internal */
+export type CreateAudioTranscriptionsMultipartRequestBody$Outbound = {
+  diarize?: boolean | undefined;
+  file: CreateAudioTranscriptionsMultipartFile$Outbound | Blob;
+  "guardrails[]"?: Array<string> | undefined;
+  "keyterms[]"?: Array<string> | undefined;
+  language?: string | undefined;
+  model: string;
+  response_format?: string | undefined;
+  session_id?: string | undefined;
+  temperature?: number | undefined;
+  "timestamp_granularities[]"?: Array<string> | undefined;
+  trace?: string | undefined;
+  user?: string | undefined;
+};
+
+/** @internal */
+export const CreateAudioTranscriptionsMultipartRequestBody$outboundSchema:
+  z.ZodType<
+    CreateAudioTranscriptionsMultipartRequestBody$Outbound,
+    CreateAudioTranscriptionsMultipartRequestBody
+  > = z.object({
+    diarize: z.boolean().optional(),
+    file: z.lazy(() => CreateAudioTranscriptionsMultipartFile$outboundSchema)
+      .or(blobLikeSchema),
+    guardrails: z.array(z.string()).optional(),
+    keyterms: z.array(z.string()).optional(),
+    language: z.string().optional(),
+    model: z.string(),
+    responseFormat: ResponseFormat$outboundSchema.optional(),
+    sessionId: z.string().optional(),
+    temperature: z.number().optional(),
+    timestampGranularities: z.array(TimestampGranularities$outboundSchema)
+      .optional(),
+    trace: z.string().optional(),
+    user: z.string().optional(),
+  }).transform((v) => {
+    return remap$(v, {
+      guardrails: "guardrails[]",
+      keyterms: "keyterms[]",
+      responseFormat: "response_format",
+      sessionId: "session_id",
+      timestampGranularities: "timestamp_granularities[]",
+    });
+  });
+
+export function createAudioTranscriptionsMultipartRequestBodyToJSON(
+  createAudioTranscriptionsMultipartRequestBody:
+    CreateAudioTranscriptionsMultipartRequestBody,
+): string {
+  return JSON.stringify(
+    CreateAudioTranscriptionsMultipartRequestBody$outboundSchema.parse(
+      createAudioTranscriptionsMultipartRequestBody,
+    ),
+  );
+}
+
+/** @internal */
+export type CreateAudioTranscriptionsMultipartRequest$Outbound = {
+  "HTTP-Referer"?: string | undefined;
+  appTitle?: string | undefined;
+  appCategories?: string | undefined;
+  RequestBody: CreateAudioTranscriptionsMultipartRequestBody$Outbound;
+};
+
+/** @internal */
+export const CreateAudioTranscriptionsMultipartRequest$outboundSchema:
+  z.ZodType<
+    CreateAudioTranscriptionsMultipartRequest$Outbound,
+    CreateAudioTranscriptionsMultipartRequest
+  > = z.object({
+    httpReferer: z.string().optional(),
+    appTitle: z.string().optional(),
+    appCategories: z.string().optional(),
+    requestBody: z.lazy(() =>
+      CreateAudioTranscriptionsMultipartRequestBody$outboundSchema
+    ),
+  }).transform((v) => {
+    return remap$(v, {
+      httpReferer: "HTTP-Referer",
+      requestBody: "RequestBody",
+    });
+  });
+
+export function createAudioTranscriptionsMultipartRequestToJSON(
+  createAudioTranscriptionsMultipartRequest:
+    CreateAudioTranscriptionsMultipartRequest,
+): string {
+  return JSON.stringify(
+    CreateAudioTranscriptionsMultipartRequest$outboundSchema.parse(
+      createAudioTranscriptionsMultipartRequest,
+    ),
+  );
+}

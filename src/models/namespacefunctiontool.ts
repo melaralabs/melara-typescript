@@ -1,0 +1,112 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const AllowedCaller = {
+  Direct: "direct",
+  Programmatic: "programmatic",
+} as const;
+export type AllowedCaller = OpenEnum<typeof AllowedCaller>;
+
+/**
+ * A function tool grouped inside a namespace tool
+ */
+export type NamespaceFunctionTool = {
+  allowedCallers?: Array<AllowedCaller> | null | undefined;
+  /**
+   * Lets the model keep working after calling this tool instead of waiting for its output. The tool is still executed by the client; return the result in a later request as a `function_call_output` with the original `call_id`. Only honored by providers whose Responses API supports async tools; ignored elsewhere.
+   */
+  async?: boolean | undefined;
+  deferLoading?: boolean | undefined;
+  description?: string | null | undefined;
+  name: string;
+  outputSchema?: { [k: string]: any } | null | undefined;
+  parameters?: { [k: string]: any } | null | undefined;
+  strict?: boolean | null | undefined;
+  type: "function";
+};
+
+/** @internal */
+export const AllowedCaller$inboundSchema: z.ZodType<AllowedCaller, unknown> =
+  openEnums.inboundSchema(AllowedCaller);
+/** @internal */
+export const AllowedCaller$outboundSchema: z.ZodType<string, AllowedCaller> =
+  openEnums.outboundSchema(AllowedCaller);
+
+/** @internal */
+export const NamespaceFunctionTool$inboundSchema: z.ZodType<
+  NamespaceFunctionTool,
+  unknown
+> = z.object({
+  allowed_callers: z.nullable(z.array(AllowedCaller$inboundSchema)).optional(),
+  async: z.boolean().optional(),
+  defer_loading: z.boolean().optional(),
+  description: z.nullable(z.string()).optional(),
+  name: z.string(),
+  output_schema: z.nullable(z.record(z.string(), z.any())).optional(),
+  parameters: z.nullable(z.record(z.string(), z.any())).optional(),
+  strict: z.nullable(z.boolean()).optional(),
+  type: z.literal("function"),
+}).transform((v) => {
+  return remap$(v, {
+    "allowed_callers": "allowedCallers",
+    "defer_loading": "deferLoading",
+    "output_schema": "outputSchema",
+  });
+});
+/** @internal */
+export type NamespaceFunctionTool$Outbound = {
+  allowed_callers?: Array<string> | null | undefined;
+  async?: boolean | undefined;
+  defer_loading?: boolean | undefined;
+  description?: string | null | undefined;
+  name: string;
+  output_schema?: { [k: string]: any } | null | undefined;
+  parameters?: { [k: string]: any } | null | undefined;
+  strict?: boolean | null | undefined;
+  type: "function";
+};
+
+/** @internal */
+export const NamespaceFunctionTool$outboundSchema: z.ZodType<
+  NamespaceFunctionTool$Outbound,
+  NamespaceFunctionTool
+> = z.object({
+  allowedCallers: z.nullable(z.array(AllowedCaller$outboundSchema)).optional(),
+  async: z.boolean().optional(),
+  deferLoading: z.boolean().optional(),
+  description: z.nullable(z.string()).optional(),
+  name: z.string(),
+  outputSchema: z.nullable(z.record(z.string(), z.any())).optional(),
+  parameters: z.nullable(z.record(z.string(), z.any())).optional(),
+  strict: z.nullable(z.boolean()).optional(),
+  type: z.literal("function"),
+}).transform((v) => {
+  return remap$(v, {
+    allowedCallers: "allowed_callers",
+    deferLoading: "defer_loading",
+    outputSchema: "output_schema",
+  });
+});
+
+export function namespaceFunctionToolToJSON(
+  namespaceFunctionTool: NamespaceFunctionTool,
+): string {
+  return JSON.stringify(
+    NamespaceFunctionTool$outboundSchema.parse(namespaceFunctionTool),
+  );
+}
+export function namespaceFunctionToolFromJSON(
+  jsonString: string,
+): SafeParseResult<NamespaceFunctionTool, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => NamespaceFunctionTool$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("NamespaceFunctionTool"),
+  );
+}

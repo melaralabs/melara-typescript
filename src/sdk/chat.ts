@@ -1,0 +1,39 @@
+import { chatSend } from "../funcs/chatSend.js";
+import { ClientSDK, RequestOptions } from "../lib/sdks.js";
+import * as operations from "../models/operations/index.js";
+import { unwrapAsync } from "../types/fp.js";
+
+export class Chat extends ClientSDK {
+  /**
+   * Create a chat completion
+   *
+   * @remarks
+   * Sends a request for a model response for the given chat conversation. Supports both streaming and non-streaming modes.
+   */
+  async send(
+    request: operations.SendChatCompletionRequestRequest & {
+      chatRequest: { stream?: false | undefined };
+    },
+    options?: RequestOptions,
+  ): Promise<operations.SendChatCompletionRequestResponse>;
+  async send(
+    request: operations.SendChatCompletionRequestRequest & {
+      chatRequest: { stream: true };
+    },
+    options?: RequestOptions,
+  ): Promise<operations.SendChatCompletionRequestResponse>;
+  async send(
+    request: operations.SendChatCompletionRequestRequest,
+    options?: RequestOptions,
+  ): Promise<operations.SendChatCompletionRequestResponse>;
+  async send(
+    request: operations.SendChatCompletionRequestRequest,
+    options?: RequestOptions,
+  ): Promise<operations.SendChatCompletionRequestResponse> {
+    return unwrapAsync(chatSend(
+      this,
+      request,
+      options,
+    ));
+  }
+}

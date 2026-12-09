@@ -1,0 +1,66 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const ApplyPatchServerToolType = {
+  ApplyPatch: "apply_patch",
+} as const;
+export type ApplyPatchServerToolType = ClosedEnum<
+  typeof ApplyPatchServerToolType
+>;
+
+/**
+ * Apply patch tool configuration
+ */
+export type ApplyPatchServerTool = {
+  type: ApplyPatchServerToolType;
+};
+
+/** @internal */
+export const ApplyPatchServerToolType$inboundSchema: z.ZodEnum<
+  typeof ApplyPatchServerToolType
+> = z.enum(ApplyPatchServerToolType);
+/** @internal */
+export const ApplyPatchServerToolType$outboundSchema: z.ZodEnum<
+  typeof ApplyPatchServerToolType
+> = ApplyPatchServerToolType$inboundSchema;
+
+/** @internal */
+export const ApplyPatchServerTool$inboundSchema: z.ZodType<
+  ApplyPatchServerTool,
+  unknown
+> = z.object({
+  type: ApplyPatchServerToolType$inboundSchema,
+});
+/** @internal */
+export type ApplyPatchServerTool$Outbound = {
+  type: string;
+};
+
+/** @internal */
+export const ApplyPatchServerTool$outboundSchema: z.ZodType<
+  ApplyPatchServerTool$Outbound,
+  ApplyPatchServerTool
+> = z.object({
+  type: ApplyPatchServerToolType$outboundSchema,
+});
+
+export function applyPatchServerToolToJSON(
+  applyPatchServerTool: ApplyPatchServerTool,
+): string {
+  return JSON.stringify(
+    ApplyPatchServerTool$outboundSchema.parse(applyPatchServerTool),
+  );
+}
+export function applyPatchServerToolFromJSON(
+  jsonString: string,
+): SafeParseResult<ApplyPatchServerTool, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ApplyPatchServerTool$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ApplyPatchServerTool"),
+  );
+}

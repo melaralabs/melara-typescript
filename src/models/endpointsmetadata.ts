@@ -1,0 +1,30 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { EndpointInfo, EndpointInfo$inboundSchema } from "./endpointinfo.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type EndpointsMetadata = {
+  available: Array<EndpointInfo>;
+  total: number;
+};
+
+/** @internal */
+export const EndpointsMetadata$inboundSchema: z.ZodType<
+  EndpointsMetadata,
+  unknown
+> = z.object({
+  available: z.array(EndpointInfo$inboundSchema),
+  total: z.int(),
+});
+
+export function endpointsMetadataFromJSON(
+  jsonString: string,
+): SafeParseResult<EndpointsMetadata, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => EndpointsMetadata$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("EndpointsMetadata"),
+  );
+}

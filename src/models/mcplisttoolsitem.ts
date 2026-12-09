@@ -1,0 +1,95 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { ClosedEnum } from "../types/enums.js";
+
+export type McpListToolsItemTool = {
+  annotations?: any | undefined;
+  description?: string | null | undefined;
+  inputSchema: { [k: string]: any };
+  name: string;
+};
+
+export const McpListToolsItemType = {
+  McpListTools: "mcp_list_tools",
+} as const;
+export type McpListToolsItemType = ClosedEnum<typeof McpListToolsItemType>;
+
+/**
+ * List of available MCP tools from a server
+ */
+export type McpListToolsItem = {
+  error?: string | null | undefined;
+  id: string;
+  serverLabel: string;
+  tools: Array<McpListToolsItemTool>;
+  type: McpListToolsItemType;
+};
+
+/** @internal */
+export type McpListToolsItemTool$Outbound = {
+  annotations?: any | undefined;
+  description?: string | null | undefined;
+  input_schema: { [k: string]: any };
+  name: string;
+};
+
+/** @internal */
+export const McpListToolsItemTool$outboundSchema: z.ZodType<
+  McpListToolsItemTool$Outbound,
+  McpListToolsItemTool
+> = z.object({
+  annotations: z.any().optional(),
+  description: z.nullable(z.string()).optional(),
+  inputSchema: z.record(z.string(), z.any()),
+  name: z.string(),
+}).transform((v) => {
+  return remap$(v, {
+    inputSchema: "input_schema",
+  });
+});
+
+export function mcpListToolsItemToolToJSON(
+  mcpListToolsItemTool: McpListToolsItemTool,
+): string {
+  return JSON.stringify(
+    McpListToolsItemTool$outboundSchema.parse(mcpListToolsItemTool),
+  );
+}
+
+/** @internal */
+export const McpListToolsItemType$outboundSchema: z.ZodEnum<
+  typeof McpListToolsItemType
+> = z.enum(McpListToolsItemType);
+
+/** @internal */
+export type McpListToolsItem$Outbound = {
+  error?: string | null | undefined;
+  id: string;
+  server_label: string;
+  tools: Array<McpListToolsItemTool$Outbound>;
+  type: string;
+};
+
+/** @internal */
+export const McpListToolsItem$outboundSchema: z.ZodType<
+  McpListToolsItem$Outbound,
+  McpListToolsItem
+> = z.object({
+  error: z.nullable(z.string()).optional(),
+  id: z.string(),
+  serverLabel: z.string(),
+  tools: z.array(z.lazy(() => McpListToolsItemTool$outboundSchema)),
+  type: McpListToolsItemType$outboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    serverLabel: "server_label",
+  });
+});
+
+export function mcpListToolsItemToJSON(
+  mcpListToolsItem: McpListToolsItem,
+): string {
+  return JSON.stringify(
+    McpListToolsItem$outboundSchema.parse(mcpListToolsItem),
+  );
+}

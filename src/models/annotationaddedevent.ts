@@ -1,0 +1,55 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  OpenAIResponsesAnnotation,
+  OpenAIResponsesAnnotation$inboundSchema,
+} from "./openairesponsesannotation.js";
+
+/**
+ * Event emitted when a text annotation is added to output
+ */
+export type AnnotationAddedEvent = {
+  annotation: OpenAIResponsesAnnotation;
+  annotationIndex: number;
+  contentIndex: number;
+  itemId: string;
+  outputIndex: number;
+  sequenceNumber: number;
+  type: "response.output_text.annotation.added";
+};
+
+/** @internal */
+export const AnnotationAddedEvent$inboundSchema: z.ZodType<
+  AnnotationAddedEvent,
+  unknown
+> = z.object({
+  annotation: OpenAIResponsesAnnotation$inboundSchema,
+  annotation_index: z.int(),
+  content_index: z.int(),
+  item_id: z.string(),
+  output_index: z.int(),
+  sequence_number: z.int(),
+  type: z.literal("response.output_text.annotation.added"),
+}).transform((v) => {
+  return remap$(v, {
+    "annotation_index": "annotationIndex",
+    "content_index": "contentIndex",
+    "item_id": "itemId",
+    "output_index": "outputIndex",
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function annotationAddedEventFromJSON(
+  jsonString: string,
+): SafeParseResult<AnnotationAddedEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => AnnotationAddedEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("AnnotationAddedEvent"),
+  );
+}

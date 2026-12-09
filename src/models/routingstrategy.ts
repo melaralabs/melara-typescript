@@ -1,0 +1,22 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const RoutingStrategy = {
+  Direct: "direct",
+  Auto: "auto",
+  Free: "free",
+  Latest: "latest",
+  Alias: "alias",
+  Fallback: "fallback",
+  Pareto: "pareto",
+  Bodybuilder: "bodybuilder",
+  Fusion: "fusion",
+} as const;
+export type RoutingStrategy = OpenEnum<typeof RoutingStrategy>;
+
+/** @internal */
+export const RoutingStrategy$inboundSchema: z.ZodType<
+  RoutingStrategy,
+  unknown
+> = openEnums.inboundSchema(RoutingStrategy);

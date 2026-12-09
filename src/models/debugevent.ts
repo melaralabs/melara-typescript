@@ -1,0 +1,112 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const DebugEventEvent = {
+  AdapterRequest: "adapter_request",
+  UpstreamHeadersReceived: "upstream_headers_received",
+  FirstTokenReceived: "first_token_received",
+  UpstreamBodyEnded: "upstream_body_ended",
+} as const;
+export type DebugEventEvent = OpenEnum<typeof DebugEventEvent>;
+
+export type DebugEventTimings = {
+  epochMs: number;
+  event: DebugEventEvent;
+  startMs: number;
+};
+
+export type DebugEventDebug = {
+  echoUpstreamBody?: { [k: string]: any } | undefined;
+  timings?: DebugEventTimings | undefined;
+};
+
+/**
+ * Debug event emitted when debug.echo_upstream_body is true. Contains the transformed upstream request body or timing milestones.
+ */
+export type DebugEvent = {
+  debug: DebugEventDebug;
+  sequenceNumber: number;
+  type: "response.debug";
+};
+
+/** @internal */
+export const DebugEventEvent$inboundSchema: z.ZodType<
+  DebugEventEvent,
+  unknown
+> = openEnums.inboundSchema(DebugEventEvent);
+
+/** @internal */
+export const DebugEventTimings$inboundSchema: z.ZodType<
+  DebugEventTimings,
+  unknown
+> = z.object({
+  epoch_ms: z.int(),
+  event: DebugEventEvent$inboundSchema,
+  start_ms: z.int(),
+}).transform((v) => {
+  return remap$(v, {
+    "epoch_ms": "epochMs",
+    "start_ms": "startMs",
+  });
+});
+
+export function debugEventTimingsFromJSON(
+  jsonString: string,
+): SafeParseResult<DebugEventTimings, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => DebugEventTimings$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("DebugEventTimings"),
+  );
+}
+
+/** @internal */
+export const DebugEventDebug$inboundSchema: z.ZodType<
+  DebugEventDebug,
+  unknown
+> = z.object({
+  echo_upstream_body: z.record(z.string(), z.any()).optional(),
+  timings: z.lazy(() => DebugEventTimings$inboundSchema).optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "echo_upstream_body": "echoUpstreamBody",
+  });
+});
+
+export function debugEventDebugFromJSON(
+  jsonString: string,
+): SafeParseResult<DebugEventDebug, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => DebugEventDebug$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("DebugEventDebug"),
+  );
+}
+
+/** @internal */
+export const DebugEvent$inboundSchema: z.ZodType<DebugEvent, unknown> = z
+  .object({
+    debug: z.lazy(() => DebugEventDebug$inboundSchema),
+    sequence_number: z.int(),
+    type: z.literal("response.debug"),
+  }).transform((v) => {
+    return remap$(v, {
+      "sequence_number": "sequenceNumber",
+    });
+  });
+
+export function debugEventFromJSON(
+  jsonString: string,
+): SafeParseResult<DebugEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => DebugEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("DebugEvent"),
+  );
+}

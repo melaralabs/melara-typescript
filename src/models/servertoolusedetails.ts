@@ -1,0 +1,50 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Usage for server-side tool execution (e.g., web search)
+ */
+export type ServerToolUseDetails = {
+  /**
+   * Number of Melara server tool calls that executed and produced a result.
+   */
+  toolCallsExecuted?: number | null | undefined;
+  /**
+   * Total number of Melara server-orchestrated tool calls the model requested, across all tool types. Provider-native tools (e.g. native web search) are not counted here.
+   */
+  toolCallsRequested?: number | null | undefined;
+  /**
+   * Number of web searches performed by server-side tools. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two.
+   */
+  webSearchRequests?: number | null | undefined;
+};
+
+/** @internal */
+export const ServerToolUseDetails$inboundSchema: z.ZodType<
+  ServerToolUseDetails,
+  unknown
+> = z.object({
+  tool_calls_executed: z.nullable(z.int()).optional(),
+  tool_calls_requested: z.nullable(z.int()).optional(),
+  web_search_requests: z.nullable(z.int()).optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "tool_calls_executed": "toolCallsExecuted",
+    "tool_calls_requested": "toolCallsRequested",
+    "web_search_requests": "webSearchRequests",
+  });
+});
+
+export function serverToolUseDetailsFromJSON(
+  jsonString: string,
+): SafeParseResult<ServerToolUseDetails, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ServerToolUseDetails$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ServerToolUseDetails"),
+  );
+}

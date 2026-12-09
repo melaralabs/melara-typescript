@@ -1,0 +1,45 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import {
+  SpeechInputReferenceImageInput,
+  SpeechInputReferenceImageInput$Outbound,
+  SpeechInputReferenceImageInput$outboundSchema,
+} from "./speechinputreferenceimageinput.js";
+
+/**
+ * Reference image describing the desired voice. Cannot be combined with `input_audio` parts. Only routed to endpoints that support image references.
+ */
+export type SpeechInputReferenceImage = {
+  /**
+   * Reference image input object
+   */
+  imageUrl: SpeechInputReferenceImageInput;
+  type: "image_url";
+};
+
+/** @internal */
+export type SpeechInputReferenceImage$Outbound = {
+  image_url: SpeechInputReferenceImageInput$Outbound;
+  type: "image_url";
+};
+
+/** @internal */
+export const SpeechInputReferenceImage$outboundSchema: z.ZodType<
+  SpeechInputReferenceImage$Outbound,
+  SpeechInputReferenceImage
+> = z.object({
+  imageUrl: SpeechInputReferenceImageInput$outboundSchema,
+  type: z.literal("image_url"),
+}).transform((v) => {
+  return remap$(v, {
+    imageUrl: "image_url",
+  });
+});
+
+export function speechInputReferenceImageToJSON(
+  speechInputReferenceImage: SpeechInputReferenceImage,
+): string {
+  return JSON.stringify(
+    SpeechInputReferenceImage$outboundSchema.parse(speechInputReferenceImage),
+  );
+}

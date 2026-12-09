@@ -1,0 +1,30 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+/**
+ * Which search engine to use. "auto" (default) uses native if the provider supports it, otherwise Exa. "native" forces the provider's built-in search. "exa" forces the Exa search API. "firecrawl" uses Firecrawl (requires BYOK). "parallel" uses the Parallel search API. "perplexity" uses the Perplexity Search API (raw ranked results).
+ */
+export const WebSearchEngineEnum = {
+  Native: "native",
+  Exa: "exa",
+  Parallel: "parallel",
+  Firecrawl: "firecrawl",
+  Perplexity: "perplexity",
+  Auto: "auto",
+} as const;
+/**
+ * Which search engine to use. "auto" (default) uses native if the provider supports it, otherwise Exa. "native" forces the provider's built-in search. "exa" forces the Exa search API. "firecrawl" uses Firecrawl (requires BYOK). "parallel" uses the Parallel search API. "perplexity" uses the Perplexity Search API (raw ranked results).
+ */
+export type WebSearchEngineEnum = OpenEnum<typeof WebSearchEngineEnum>;
+
+/** @internal */
+export const WebSearchEngineEnum$inboundSchema: z.ZodType<
+  WebSearchEngineEnum,
+  unknown
+> = openEnums.inboundSchema(WebSearchEngineEnum);
+/** @internal */
+export const WebSearchEngineEnum$outboundSchema: z.ZodType<
+  string,
+  WebSearchEngineEnum
+> = openEnums.outboundSchema(WebSearchEngineEnum);

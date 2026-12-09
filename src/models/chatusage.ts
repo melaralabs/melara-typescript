@@ -1,0 +1,192 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { CostDetails, CostDetails$inboundSchema } from "./costdetails.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  ServerToolUseDetails,
+  ServerToolUseDetails$inboundSchema,
+} from "./servertoolusedetails.js";
+
+/**
+ * Detailed completion token usage
+ */
+export type ChatUsageCompletionTokensDetails = {
+  /**
+   * Accepted prediction tokens
+   */
+  acceptedPredictionTokens?: number | null | undefined;
+  /**
+   * Tokens used for audio output
+   */
+  audioTokens?: number | null | undefined;
+  /**
+   * Tokens used for reasoning
+   */
+  reasoningTokens?: number | null | undefined;
+  /**
+   * Rejected prediction tokens
+   */
+  rejectedPredictionTokens?: number | null | undefined;
+};
+
+/**
+ * Detailed prompt token usage
+ */
+export type ChatUsagePromptTokensDetails = {
+  /**
+   * Audio input tokens
+   */
+  audioTokens?: number | undefined;
+  /**
+   * Tokens written to cache. Only returned for models with explicit caching and cache write pricing.
+   */
+  cacheWriteTokens?: number | undefined;
+  /**
+   * Cached prompt tokens
+   */
+  cachedTokens?: number | undefined;
+  /**
+   * Video input tokens
+   */
+  videoTokens?: number | undefined;
+};
+
+/**
+ * Token usage statistics
+ */
+export type ChatUsage = {
+  /**
+   * Number of tokens in the completion
+   */
+  completionTokens: number;
+  /**
+   * Detailed completion token usage
+   */
+  completionTokensDetails?: ChatUsageCompletionTokensDetails | null | undefined;
+  /**
+   * Cost of the completion
+   */
+  cost?: number | null | undefined;
+  /**
+   * Breakdown of upstream inference costs
+   */
+  costDetails?: CostDetails | null | undefined;
+  /**
+   * Whether a request was made using a Bring Your Own Key configuration
+   */
+  isByok?: boolean | undefined;
+  /**
+   * Number of tokens in the prompt
+   */
+  promptTokens: number;
+  /**
+   * Detailed prompt token usage
+   */
+  promptTokensDetails?: ChatUsagePromptTokensDetails | null | undefined;
+  /**
+   * Usage for server-side tool execution (e.g., web search)
+   */
+  serverToolUseDetails?: ServerToolUseDetails | null | undefined;
+  /**
+   * Total number of tokens
+   */
+  totalTokens: number;
+};
+
+/** @internal */
+export const ChatUsageCompletionTokensDetails$inboundSchema: z.ZodType<
+  ChatUsageCompletionTokensDetails,
+  unknown
+> = z.object({
+  accepted_prediction_tokens: z.nullable(z.int()).optional(),
+  audio_tokens: z.nullable(z.int()).optional(),
+  reasoning_tokens: z.nullable(z.int()).optional(),
+  rejected_prediction_tokens: z.nullable(z.int()).optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "accepted_prediction_tokens": "acceptedPredictionTokens",
+    "audio_tokens": "audioTokens",
+    "reasoning_tokens": "reasoningTokens",
+    "rejected_prediction_tokens": "rejectedPredictionTokens",
+  });
+});
+
+export function chatUsageCompletionTokensDetailsFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatUsageCompletionTokensDetails, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatUsageCompletionTokensDetails$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatUsageCompletionTokensDetails"),
+  );
+}
+
+/** @internal */
+export const ChatUsagePromptTokensDetails$inboundSchema: z.ZodType<
+  ChatUsagePromptTokensDetails,
+  unknown
+> = z.object({
+  audio_tokens: z.int().optional(),
+  cache_write_tokens: z.int().optional(),
+  cached_tokens: z.int().optional(),
+  video_tokens: z.int().optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "audio_tokens": "audioTokens",
+    "cache_write_tokens": "cacheWriteTokens",
+    "cached_tokens": "cachedTokens",
+    "video_tokens": "videoTokens",
+  });
+});
+
+export function chatUsagePromptTokensDetailsFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatUsagePromptTokensDetails, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatUsagePromptTokensDetails$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatUsagePromptTokensDetails"),
+  );
+}
+
+/** @internal */
+export const ChatUsage$inboundSchema: z.ZodType<ChatUsage, unknown> = z.object({
+  completion_tokens: z.int(),
+  completion_tokens_details: z.nullable(
+    z.lazy(() => ChatUsageCompletionTokensDetails$inboundSchema),
+  ).optional(),
+  cost: z.nullable(z.number()).optional(),
+  cost_details: z.nullable(CostDetails$inboundSchema).optional(),
+  is_byok: z.boolean().optional(),
+  prompt_tokens: z.int(),
+  prompt_tokens_details: z.nullable(
+    z.lazy(() => ChatUsagePromptTokensDetails$inboundSchema),
+  ).optional(),
+  server_tool_use_details: z.nullable(ServerToolUseDetails$inboundSchema)
+    .optional(),
+  total_tokens: z.int(),
+}).transform((v) => {
+  return remap$(v, {
+    "completion_tokens": "completionTokens",
+    "completion_tokens_details": "completionTokensDetails",
+    "cost_details": "costDetails",
+    "is_byok": "isByok",
+    "prompt_tokens": "promptTokens",
+    "prompt_tokens_details": "promptTokensDetails",
+    "server_tool_use_details": "serverToolUseDetails",
+    "total_tokens": "totalTokens",
+  });
+});
+
+export function chatUsageFromJSON(
+  jsonString: string,
+): SafeParseResult<ChatUsage, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ChatUsage$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ChatUsage"),
+  );
+}

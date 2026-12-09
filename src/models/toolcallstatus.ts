@@ -1,0 +1,17 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const ToolCallStatus = {
+  InProgress: "in_progress",
+  Completed: "completed",
+  Incomplete: "incomplete",
+} as const;
+export type ToolCallStatus = OpenEnum<typeof ToolCallStatus>;
+
+/** @internal */
+export const ToolCallStatus$inboundSchema: z.ZodType<ToolCallStatus, unknown> =
+  openEnums.inboundSchema(ToolCallStatus);
+/** @internal */
+export const ToolCallStatus$outboundSchema: z.ZodType<string, ToolCallStatus> =
+  openEnums.outboundSchema(ToolCallStatus);

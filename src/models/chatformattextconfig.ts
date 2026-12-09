@@ -1,0 +1,29 @@
+import * as z from "zod/v4";
+
+/**
+ * Default text response format
+ */
+export type ChatFormatTextConfig = {
+  type: "text";
+};
+
+/** @internal */
+export type ChatFormatTextConfig$Outbound = {
+  type: "text";
+};
+
+/** @internal */
+export const ChatFormatTextConfig$outboundSchema: z.ZodType<
+  ChatFormatTextConfig$Outbound,
+  ChatFormatTextConfig
+> = z.object({
+  type: z.literal("text"),
+});
+
+export function chatFormatTextConfigToJSON(
+  chatFormatTextConfig: ChatFormatTextConfig,
+): string {
+  return JSON.stringify(
+    ChatFormatTextConfig$outboundSchema.parse(chatFormatTextConfig),
+  );
+}

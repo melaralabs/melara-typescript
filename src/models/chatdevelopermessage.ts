@@ -1,0 +1,130 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import {
+  ChatContentText,
+  ChatContentText$Outbound,
+  ChatContentText$outboundSchema,
+} from "./chatcontenttext.js";
+import {
+  ConfigurationUpdateReasoning,
+  ConfigurationUpdateReasoning$Outbound,
+  ConfigurationUpdateReasoning$outboundSchema,
+} from "./configurationupdatereasoning.js";
+
+/**
+ * Melara extension. Same as the system message `configuration_update`: changes reasoning effort from this point in the conversation onward without invalidating the prompt cache for the preceding turns.
+ */
+export type ChatDeveloperMessageConfigurationUpdate = {
+  /**
+   * Reasoning settings applied from this point in the conversation onward
+   */
+  reasoning: ConfigurationUpdateReasoning;
+};
+
+/**
+ * Developer message content
+ */
+export type ChatDeveloperMessageContent = string | Array<ChatContentText>;
+
+/**
+ * Developer message
+ */
+export type ChatDeveloperMessage = {
+  /**
+   * Melara extension. Same as the system message `configuration_update`: changes reasoning effort from this point in the conversation onward without invalidating the prompt cache for the preceding turns.
+   */
+  configurationUpdate?:
+    | ChatDeveloperMessageConfigurationUpdate
+    | null
+    | undefined;
+  /**
+   * Developer message content
+   */
+  content: string | Array<ChatContentText>;
+  /**
+   * Optional name for the developer message
+   */
+  name?: string | undefined;
+  role: "developer";
+};
+
+/** @internal */
+export type ChatDeveloperMessageConfigurationUpdate$Outbound = {
+  reasoning: ConfigurationUpdateReasoning$Outbound;
+};
+
+/** @internal */
+export const ChatDeveloperMessageConfigurationUpdate$outboundSchema: z.ZodType<
+  ChatDeveloperMessageConfigurationUpdate$Outbound,
+  ChatDeveloperMessageConfigurationUpdate
+> = z.object({
+  reasoning: ConfigurationUpdateReasoning$outboundSchema,
+});
+
+export function chatDeveloperMessageConfigurationUpdateToJSON(
+  chatDeveloperMessageConfigurationUpdate:
+    ChatDeveloperMessageConfigurationUpdate,
+): string {
+  return JSON.stringify(
+    ChatDeveloperMessageConfigurationUpdate$outboundSchema.parse(
+      chatDeveloperMessageConfigurationUpdate,
+    ),
+  );
+}
+
+/** @internal */
+export type ChatDeveloperMessageContent$Outbound =
+  | string
+  | Array<ChatContentText$Outbound>;
+
+/** @internal */
+export const ChatDeveloperMessageContent$outboundSchema: z.ZodType<
+  ChatDeveloperMessageContent$Outbound,
+  ChatDeveloperMessageContent
+> = z.union([z.string(), z.array(ChatContentText$outboundSchema)]);
+
+export function chatDeveloperMessageContentToJSON(
+  chatDeveloperMessageContent: ChatDeveloperMessageContent,
+): string {
+  return JSON.stringify(
+    ChatDeveloperMessageContent$outboundSchema.parse(
+      chatDeveloperMessageContent,
+    ),
+  );
+}
+
+/** @internal */
+export type ChatDeveloperMessage$Outbound = {
+  configuration_update?:
+    | ChatDeveloperMessageConfigurationUpdate$Outbound
+    | null
+    | undefined;
+  content: string | Array<ChatContentText$Outbound>;
+  name?: string | undefined;
+  role: "developer";
+};
+
+/** @internal */
+export const ChatDeveloperMessage$outboundSchema: z.ZodType<
+  ChatDeveloperMessage$Outbound,
+  ChatDeveloperMessage
+> = z.object({
+  configurationUpdate: z.nullable(
+    z.lazy(() => ChatDeveloperMessageConfigurationUpdate$outboundSchema),
+  ).optional(),
+  content: z.union([z.string(), z.array(ChatContentText$outboundSchema)]),
+  name: z.string().optional(),
+  role: z.literal("developer"),
+}).transform((v) => {
+  return remap$(v, {
+    configurationUpdate: "configuration_update",
+  });
+});
+
+export function chatDeveloperMessageToJSON(
+  chatDeveloperMessage: ChatDeveloperMessage,
+): string {
+  return JSON.stringify(
+    ChatDeveloperMessage$outboundSchema.parse(chatDeveloperMessage),
+  );
+}

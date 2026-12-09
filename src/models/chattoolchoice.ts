@@ -1,0 +1,76 @@
+import * as z from "zod/v4";
+import { ClosedEnum } from "../types/enums.js";
+import {
+  ChatNamedToolChoice,
+  ChatNamedToolChoice$Outbound,
+  ChatNamedToolChoice$outboundSchema,
+} from "./chatnamedtoolchoice.js";
+import {
+  ChatServerToolChoice,
+  ChatServerToolChoice$Outbound,
+  ChatServerToolChoice$outboundSchema,
+} from "./chatservertoolchoice.js";
+
+export const ChatToolChoiceRequired = {
+  Required: "required",
+} as const;
+export type ChatToolChoiceRequired = ClosedEnum<typeof ChatToolChoiceRequired>;
+
+export const ChatToolChoiceAuto = {
+  Auto: "auto",
+} as const;
+export type ChatToolChoiceAuto = ClosedEnum<typeof ChatToolChoiceAuto>;
+
+export const ChatToolChoiceNone = {
+  None: "none",
+} as const;
+export type ChatToolChoiceNone = ClosedEnum<typeof ChatToolChoiceNone>;
+
+/**
+ * Tool choice configuration
+ */
+export type ChatToolChoice =
+  | ChatNamedToolChoice
+  | ChatServerToolChoice
+  | ChatToolChoiceNone
+  | ChatToolChoiceAuto
+  | ChatToolChoiceRequired;
+
+/** @internal */
+export const ChatToolChoiceRequired$outboundSchema: z.ZodEnum<
+  typeof ChatToolChoiceRequired
+> = z.enum(ChatToolChoiceRequired);
+
+/** @internal */
+export const ChatToolChoiceAuto$outboundSchema: z.ZodEnum<
+  typeof ChatToolChoiceAuto
+> = z.enum(ChatToolChoiceAuto);
+
+/** @internal */
+export const ChatToolChoiceNone$outboundSchema: z.ZodEnum<
+  typeof ChatToolChoiceNone
+> = z.enum(ChatToolChoiceNone);
+
+/** @internal */
+export type ChatToolChoice$Outbound =
+  | ChatNamedToolChoice$Outbound
+  | ChatServerToolChoice$Outbound
+  | string
+  | string
+  | string;
+
+/** @internal */
+export const ChatToolChoice$outboundSchema: z.ZodType<
+  ChatToolChoice$Outbound,
+  ChatToolChoice
+> = z.union([
+  ChatNamedToolChoice$outboundSchema,
+  ChatServerToolChoice$outboundSchema,
+  ChatToolChoiceNone$outboundSchema,
+  ChatToolChoiceAuto$outboundSchema,
+  ChatToolChoiceRequired$outboundSchema,
+]);
+
+export function chatToolChoiceToJSON(chatToolChoice: ChatToolChoice): string {
+  return JSON.stringify(ChatToolChoice$outboundSchema.parse(chatToolChoice));
+}

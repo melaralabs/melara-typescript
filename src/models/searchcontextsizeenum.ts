@@ -1,0 +1,27 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+/**
+ * Size of the search context for web search tools
+ */
+export const SearchContextSizeEnum = {
+  Low: "low",
+  Medium: "medium",
+  High: "high",
+} as const;
+/**
+ * Size of the search context for web search tools
+ */
+export type SearchContextSizeEnum = OpenEnum<typeof SearchContextSizeEnum>;
+
+/** @internal */
+export const SearchContextSizeEnum$inboundSchema: z.ZodType<
+  SearchContextSizeEnum,
+  unknown
+> = openEnums.inboundSchema(SearchContextSizeEnum);
+/** @internal */
+export const SearchContextSizeEnum$outboundSchema: z.ZodType<
+  string,
+  SearchContextSizeEnum
+> = openEnums.outboundSchema(SearchContextSizeEnum);

@@ -1,0 +1,50 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type CodeInterpreterImageOutput = {
+  type: "image";
+  url: string;
+};
+
+/** @internal */
+export const CodeInterpreterImageOutput$inboundSchema: z.ZodType<
+  CodeInterpreterImageOutput,
+  unknown
+> = z.object({
+  type: z.literal("image"),
+  url: z.string(),
+});
+/** @internal */
+export type CodeInterpreterImageOutput$Outbound = {
+  type: "image";
+  url: string;
+};
+
+/** @internal */
+export const CodeInterpreterImageOutput$outboundSchema: z.ZodType<
+  CodeInterpreterImageOutput$Outbound,
+  CodeInterpreterImageOutput
+> = z.object({
+  type: z.literal("image"),
+  url: z.string(),
+});
+
+export function codeInterpreterImageOutputToJSON(
+  codeInterpreterImageOutput: CodeInterpreterImageOutput,
+): string {
+  return JSON.stringify(
+    CodeInterpreterImageOutput$outboundSchema.parse(codeInterpreterImageOutput),
+  );
+}
+export function codeInterpreterImageOutputFromJSON(
+  jsonString: string,
+): SafeParseResult<CodeInterpreterImageOutput, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => CodeInterpreterImageOutput$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("CodeInterpreterImageOutput"),
+  );
+}

@@ -1,0 +1,56 @@
+import * as z from "zod/v4";
+import { ClosedEnum } from "../types/enums.js";
+
+export const WebSearchUserLocationServerToolType = {
+  Approximate: "approximate",
+} as const;
+export type WebSearchUserLocationServerToolType = ClosedEnum<
+  typeof WebSearchUserLocationServerToolType
+>;
+
+/**
+ * Approximate user location for location-biased results.
+ */
+export type WebSearchUserLocationServerTool = {
+  city?: string | null | undefined;
+  country?: string | null | undefined;
+  region?: string | null | undefined;
+  timezone?: string | null | undefined;
+  type?: WebSearchUserLocationServerToolType | undefined;
+};
+
+/** @internal */
+export const WebSearchUserLocationServerToolType$outboundSchema: z.ZodEnum<
+  typeof WebSearchUserLocationServerToolType
+> = z.enum(WebSearchUserLocationServerToolType);
+
+/** @internal */
+export type WebSearchUserLocationServerTool$Outbound = {
+  city?: string | null | undefined;
+  country?: string | null | undefined;
+  region?: string | null | undefined;
+  timezone?: string | null | undefined;
+  type?: string | undefined;
+};
+
+/** @internal */
+export const WebSearchUserLocationServerTool$outboundSchema: z.ZodType<
+  WebSearchUserLocationServerTool$Outbound,
+  WebSearchUserLocationServerTool
+> = z.object({
+  city: z.nullable(z.string()).optional(),
+  country: z.nullable(z.string()).optional(),
+  region: z.nullable(z.string()).optional(),
+  timezone: z.nullable(z.string()).optional(),
+  type: WebSearchUserLocationServerToolType$outboundSchema.optional(),
+});
+
+export function webSearchUserLocationServerToolToJSON(
+  webSearchUserLocationServerTool: WebSearchUserLocationServerTool,
+): string {
+  return JSON.stringify(
+    WebSearchUserLocationServerTool$outboundSchema.parse(
+      webSearchUserLocationServerTool,
+    ),
+  );
+}

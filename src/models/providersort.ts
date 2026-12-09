@@ -1,0 +1,21 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+/**
+ * The provider sorting strategy (price, throughput, latency)
+ */
+export const ProviderSort = {
+  Price: "price",
+  Throughput: "throughput",
+  Latency: "latency",
+  Exacto: "exacto",
+} as const;
+/**
+ * The provider sorting strategy (price, throughput, latency)
+ */
+export type ProviderSort = OpenEnum<typeof ProviderSort>;
+
+/** @internal */
+export const ProviderSort$outboundSchema: z.ZodType<string, ProviderSort> =
+  openEnums.outboundSchema(ProviderSort);

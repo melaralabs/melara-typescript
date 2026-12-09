@@ -1,0 +1,70 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  ReasoningFormat,
+  ReasoningFormat$inboundSchema,
+  ReasoningFormat$outboundSchema,
+} from "./reasoningformat.js";
+
+/**
+ * Reasoning detail summary schema
+ */
+export type ReasoningDetailSummary = {
+  format?: ReasoningFormat | null | undefined;
+  id?: string | null | undefined;
+  index?: number | undefined;
+  summary: string;
+  type: "reasoning.summary";
+};
+
+/** @internal */
+export const ReasoningDetailSummary$inboundSchema: z.ZodType<
+  ReasoningDetailSummary,
+  unknown
+> = z.object({
+  format: z.nullable(ReasoningFormat$inboundSchema).optional(),
+  id: z.nullable(z.string()).optional(),
+  index: z.int().optional(),
+  summary: z.string(),
+  type: z.literal("reasoning.summary"),
+});
+/** @internal */
+export type ReasoningDetailSummary$Outbound = {
+  format?: string | null | undefined;
+  id?: string | null | undefined;
+  index?: number | undefined;
+  summary: string;
+  type: "reasoning.summary";
+};
+
+/** @internal */
+export const ReasoningDetailSummary$outboundSchema: z.ZodType<
+  ReasoningDetailSummary$Outbound,
+  ReasoningDetailSummary
+> = z.object({
+  format: z.nullable(ReasoningFormat$outboundSchema).optional(),
+  id: z.nullable(z.string()).optional(),
+  index: z.int().optional(),
+  summary: z.string(),
+  type: z.literal("reasoning.summary"),
+});
+
+export function reasoningDetailSummaryToJSON(
+  reasoningDetailSummary: ReasoningDetailSummary,
+): string {
+  return JSON.stringify(
+    ReasoningDetailSummary$outboundSchema.parse(reasoningDetailSummary),
+  );
+}
+export function reasoningDetailSummaryFromJSON(
+  jsonString: string,
+): SafeParseResult<ReasoningDetailSummary, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ReasoningDetailSummary$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ReasoningDetailSummary"),
+  );
+}

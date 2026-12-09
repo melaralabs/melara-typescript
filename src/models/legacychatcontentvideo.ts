@@ -1,0 +1,73 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  LegacyChatContentVideoInput,
+  LegacyChatContentVideoInput$inboundSchema,
+  LegacyChatContentVideoInput$Outbound,
+  LegacyChatContentVideoInput$outboundSchema,
+} from "./legacychatcontentvideoinput.js";
+
+/**
+ * Video input content part (legacy format - deprecated)
+ *
+ * @deprecated class: This will be removed in a future release, please migrate away from it as soon as possible.
+ */
+export type LegacyChatContentVideo = {
+  type: "input_video";
+  /**
+   * Video input object
+   */
+  videoUrl: LegacyChatContentVideoInput;
+};
+
+/** @internal */
+export const LegacyChatContentVideo$inboundSchema: z.ZodType<
+  LegacyChatContentVideo,
+  unknown
+> = z.object({
+  type: z.literal("input_video"),
+  video_url: LegacyChatContentVideoInput$inboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    "video_url": "videoUrl",
+  });
+});
+/** @internal */
+export type LegacyChatContentVideo$Outbound = {
+  type: "input_video";
+  video_url: LegacyChatContentVideoInput$Outbound;
+};
+
+/** @internal */
+export const LegacyChatContentVideo$outboundSchema: z.ZodType<
+  LegacyChatContentVideo$Outbound,
+  LegacyChatContentVideo
+> = z.object({
+  type: z.literal("input_video"),
+  videoUrl: LegacyChatContentVideoInput$outboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    videoUrl: "video_url",
+  });
+});
+
+export function legacyChatContentVideoToJSON(
+  legacyChatContentVideo: LegacyChatContentVideo,
+): string {
+  return JSON.stringify(
+    LegacyChatContentVideo$outboundSchema.parse(legacyChatContentVideo),
+  );
+}
+export function legacyChatContentVideoFromJSON(
+  jsonString: string,
+): SafeParseResult<LegacyChatContentVideo, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => LegacyChatContentVideo$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("LegacyChatContentVideo"),
+  );
+}

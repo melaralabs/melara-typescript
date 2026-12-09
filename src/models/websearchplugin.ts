@@ -1,0 +1,147 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { ClosedEnum } from "../types/enums.js";
+import {
+  WebSearchEngine,
+  WebSearchEngine$outboundSchema,
+} from "./websearchengine.js";
+import {
+  WebSearchMode,
+  WebSearchMode$outboundSchema,
+} from "./websearchmode.js";
+import {
+  XSearchOptions,
+  XSearchOptions$Outbound,
+  XSearchOptions$outboundSchema,
+} from "./xsearchoptions.js";
+
+export const WebSearchPluginType = {
+  Approximate: "approximate",
+} as const;
+export type WebSearchPluginType = ClosedEnum<typeof WebSearchPluginType>;
+
+/**
+ * Approximate user location for location-biased search results. Passed through to native providers that support it (e.g. Anthropic).
+ */
+export type UserLocation = {
+  city?: string | null | undefined;
+  country?: string | null | undefined;
+  region?: string | null | undefined;
+  timezone?: string | null | undefined;
+  type: WebSearchPluginType;
+};
+
+export type WebSearchPlugin = {
+  /**
+   * Set to false to disable the web-search plugin for this request. Defaults to true.
+   */
+  enabled?: boolean | undefined;
+  /**
+   * The search engine to use for web search.
+   */
+  engine?: WebSearchEngine | undefined;
+  /**
+   * A list of domains to exclude from web search results. Supports wildcards (e.g. "*.substack.com") and path filtering (e.g. "openai.com/blog").
+   */
+  excludeDomains?: Array<string> | undefined;
+  id: "web";
+  /**
+   * A list of domains to restrict web search results to. Supports wildcards (e.g. "*.substack.com") and path filtering (e.g. "openai.com/blog").
+   */
+  includeDomains?: Array<string> | undefined;
+  maxResults?: number | undefined;
+  /**
+   * Maximum number of times the model can invoke web search in a single turn. Passed through to native providers that support it (e.g. Anthropic).
+   */
+  maxUses?: number | undefined;
+  /**
+   * Engine-native search mode. Exa supports instant, fast, auto (default), deep-lite, deep, and deep-reasoning. Parallel supports turbo, fast, basic (default), and advanced. Modes unsupported by the selected engine are ignored.
+   */
+  mode?: WebSearchMode | undefined;
+  searchPrompt?: string | undefined;
+  userLocation?: UserLocation | null | undefined;
+  /**
+   * Enable SpaceXAI X (Twitter) search alongside native web search, with optional filters. Only applies to SpaceXAI endpoints with native search; omit to search the web only. X search is billed separately by SpaceXAI, per post and per user profile fetched.
+   */
+  xSearch?: XSearchOptions | undefined;
+};
+
+/** @internal */
+export const WebSearchPluginType$outboundSchema: z.ZodEnum<
+  typeof WebSearchPluginType
+> = z.enum(WebSearchPluginType);
+
+/** @internal */
+export type UserLocation$Outbound = {
+  city?: string | null | undefined;
+  country?: string | null | undefined;
+  region?: string | null | undefined;
+  timezone?: string | null | undefined;
+  type: string;
+};
+
+/** @internal */
+export const UserLocation$outboundSchema: z.ZodType<
+  UserLocation$Outbound,
+  UserLocation
+> = z.object({
+  city: z.nullable(z.string()).optional(),
+  country: z.nullable(z.string()).optional(),
+  region: z.nullable(z.string()).optional(),
+  timezone: z.nullable(z.string()).optional(),
+  type: WebSearchPluginType$outboundSchema,
+});
+
+export function userLocationToJSON(userLocation: UserLocation): string {
+  return JSON.stringify(UserLocation$outboundSchema.parse(userLocation));
+}
+
+/** @internal */
+export type WebSearchPlugin$Outbound = {
+  enabled?: boolean | undefined;
+  engine?: string | undefined;
+  exclude_domains?: Array<string> | undefined;
+  id: "web";
+  include_domains?: Array<string> | undefined;
+  max_results?: number | undefined;
+  max_uses?: number | undefined;
+  mode?: string | undefined;
+  search_prompt?: string | undefined;
+  user_location?: UserLocation$Outbound | null | undefined;
+  x_search?: XSearchOptions$Outbound | undefined;
+};
+
+/** @internal */
+export const WebSearchPlugin$outboundSchema: z.ZodType<
+  WebSearchPlugin$Outbound,
+  WebSearchPlugin
+> = z.object({
+  enabled: z.boolean().optional(),
+  engine: WebSearchEngine$outboundSchema.optional(),
+  excludeDomains: z.array(z.string()).optional(),
+  id: z.literal("web"),
+  includeDomains: z.array(z.string()).optional(),
+  maxResults: z.int().optional(),
+  maxUses: z.int().optional(),
+  mode: WebSearchMode$outboundSchema.optional(),
+  searchPrompt: z.string().optional(),
+  userLocation: z.nullable(z.lazy(() => UserLocation$outboundSchema))
+    .optional(),
+  xSearch: XSearchOptions$outboundSchema.optional(),
+}).transform((v) => {
+  return remap$(v, {
+    excludeDomains: "exclude_domains",
+    includeDomains: "include_domains",
+    maxResults: "max_results",
+    maxUses: "max_uses",
+    searchPrompt: "search_prompt",
+    userLocation: "user_location",
+    xSearch: "x_search",
+  });
+});
+
+export function webSearchPluginToJSON(
+  webSearchPlugin: WebSearchPlugin,
+): string {
+  return JSON.stringify(WebSearchPlugin$outboundSchema.parse(webSearchPlugin));
+}

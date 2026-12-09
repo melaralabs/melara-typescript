@@ -1,0 +1,24 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+export const ReasoningFormat = {
+  Unknown: "unknown",
+  OpenaiResponsesV1: "openai-responses-v1",
+  XaiResponsesV1: "xai-responses-v1",
+  MetaResponsesV1: "meta-responses-v1",
+  AnthropicClaudeV1: "anthropic-claude-v1",
+  GoogleGeminiV1: "google-gemini-v1",
+} as const;
+export type ReasoningFormat = OpenEnum<typeof ReasoningFormat>;
+
+/** @internal */
+export const ReasoningFormat$inboundSchema: z.ZodType<
+  ReasoningFormat,
+  unknown
+> = openEnums.inboundSchema(ReasoningFormat);
+/** @internal */
+export const ReasoningFormat$outboundSchema: z.ZodType<
+  string,
+  ReasoningFormat
+> = openEnums.outboundSchema(ReasoningFormat);

@@ -1,0 +1,48 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Event emitted when a refusal delta is streamed
+ */
+export type RefusalDeltaEvent = {
+  contentIndex: number;
+  delta: string;
+  itemId: string;
+  outputIndex: number;
+  sequenceNumber: number;
+  type: "response.refusal.delta";
+};
+
+/** @internal */
+export const RefusalDeltaEvent$inboundSchema: z.ZodType<
+  RefusalDeltaEvent,
+  unknown
+> = z.object({
+  content_index: z.int(),
+  delta: z.string(),
+  item_id: z.string(),
+  output_index: z.int(),
+  sequence_number: z.int(),
+  type: z.literal("response.refusal.delta"),
+}).transform((v) => {
+  return remap$(v, {
+    "content_index": "contentIndex",
+    "item_id": "itemId",
+    "output_index": "outputIndex",
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function refusalDeltaEventFromJSON(
+  jsonString: string,
+): SafeParseResult<RefusalDeltaEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => RefusalDeltaEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("RefusalDeltaEvent"),
+  );
+}

@@ -1,0 +1,67 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import {
+  EndpointsMetadata,
+  EndpointsMetadata$inboundSchema,
+} from "./endpointsmetadata.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import { PipelineStage, PipelineStage$inboundSchema } from "./pipelinestage.js";
+import { RouterAttempt, RouterAttempt$inboundSchema } from "./routerattempt.js";
+import { RouterParams, RouterParams$inboundSchema } from "./routerparams.js";
+import {
+  RoutingStrategy,
+  RoutingStrategy$inboundSchema,
+} from "./routingstrategy.js";
+
+export type MelaraMetadata = {
+  attempt: number;
+  attempts?: Array<RouterAttempt> | undefined;
+  endpoints: EndpointsMetadata;
+  /**
+   * Milliseconds measured for the generation, from dispatching the upstream request until its response body ended. Divide the completion token count by this for throughput. Absent when no upstream request was dispatched.
+   */
+  generationTime?: number | undefined;
+  isByok: boolean;
+  params?: RouterParams | undefined;
+  pipeline?: Array<PipelineStage> | undefined;
+  region: string | null;
+  requested: string;
+  strategy: RoutingStrategy;
+  summary: string;
+};
+
+/** @internal */
+export const MelaraMetadata$inboundSchema: z.ZodType<
+  MelaraMetadata,
+  unknown
+> = z.object({
+  attempt: z.int(),
+  attempts: z.array(RouterAttempt$inboundSchema).optional(),
+  endpoints: EndpointsMetadata$inboundSchema,
+  generation_time: z.int().optional(),
+  is_byok: z.boolean(),
+  params: RouterParams$inboundSchema.optional(),
+  pipeline: z.array(PipelineStage$inboundSchema).optional(),
+  region: z.nullable(z.string()),
+  requested: z.string(),
+  strategy: RoutingStrategy$inboundSchema,
+  summary: z.string(),
+}).transform((v) => {
+  return remap$(v, {
+    "generation_time": "generationTime",
+    "is_byok": "isByok",
+  });
+});
+
+export function melaraMetadataFromJSON(
+  jsonString: string,
+): SafeParseResult<MelaraMetadata, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => MelaraMetadata$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("MelaraMetadata"),
+  );
+}

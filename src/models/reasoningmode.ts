@@ -1,0 +1,22 @@
+import * as z from "zod/v4";
+import * as openEnums from "../types/enums.js";
+import { OpenEnum } from "../types/enums.js";
+
+/**
+ * Selects the reasoning mode. `standard` is the default; `pro` engages deeper reasoning on models that support it, billed at standard token rates. Only supported by OpenAI GPT-5.6 and newer.
+ */
+export const ReasoningMode = {
+  Standard: "standard",
+  Pro: "pro",
+} as const;
+/**
+ * Selects the reasoning mode. `standard` is the default; `pro` engages deeper reasoning on models that support it, billed at standard token rates. Only supported by OpenAI GPT-5.6 and newer.
+ */
+export type ReasoningMode = OpenEnum<typeof ReasoningMode>;
+
+/** @internal */
+export const ReasoningMode$inboundSchema: z.ZodType<ReasoningMode, unknown> =
+  openEnums.inboundSchema(ReasoningMode);
+/** @internal */
+export const ReasoningMode$outboundSchema: z.ZodType<string, ReasoningMode> =
+  openEnums.outboundSchema(ReasoningMode);

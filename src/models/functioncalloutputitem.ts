@@ -1,0 +1,218 @@
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import * as openEnums from "../types/enums.js";
+import { ClosedEnum, OpenEnum } from "../types/enums.js";
+import {
+  InputFile,
+  InputFile$Outbound,
+  InputFile$outboundSchema,
+} from "./inputfile.js";
+import {
+  InputText,
+  InputText$Outbound,
+  InputText$outboundSchema,
+} from "./inputtext.js";
+import {
+  ToolCallStatus,
+  ToolCallStatus$outboundSchema,
+} from "./toolcallstatus.js";
+
+export const FunctionCallOutputItemDetail = {
+  Auto: "auto",
+  High: "high",
+  Low: "low",
+  Original: "original",
+} as const;
+export type FunctionCallOutputItemDetail = OpenEnum<
+  typeof FunctionCallOutputItemDetail
+>;
+
+/**
+ * Image input content item. Provide either an image_url (a URL or a base64 data URL) or the file_id of an uploaded image.
+ */
+export type FunctionCallOutputItemOutputInputImage = {
+  detail: FunctionCallOutputItemDetail;
+  fileId?: string | null | undefined;
+  imageUrl?: string | null | undefined;
+  type: "input_image";
+};
+
+export type FunctionCallOutputItemOutputUnion1 =
+  | InputText
+  | FunctionCallOutputItemOutputInputImage
+  | InputFile;
+
+export type FunctionCallOutputItemOutputUnion2 =
+  | string
+  | Array<InputText | FunctionCallOutputItemOutputInputImage | InputFile>;
+
+export const FunctionCallOutputItemTypeFunctionCallOutput = {
+  FunctionCallOutput: "function_call_output",
+} as const;
+export type FunctionCallOutputItemTypeFunctionCallOutput = ClosedEnum<
+  typeof FunctionCallOutputItemTypeFunctionCallOutput
+>;
+
+/**
+ * The output from a function call execution
+ */
+export type FunctionCallOutputItem = {
+  callId: string;
+  id?: string | null | undefined;
+  output:
+    | string
+    | Array<InputText | FunctionCallOutputItemOutputInputImage | InputFile>;
+  status?: ToolCallStatus | null | undefined;
+  type: FunctionCallOutputItemTypeFunctionCallOutput;
+};
+
+/** @internal */
+export const FunctionCallOutputItemDetail$outboundSchema: z.ZodType<
+  string,
+  FunctionCallOutputItemDetail
+> = openEnums.outboundSchema(FunctionCallOutputItemDetail);
+
+/** @internal */
+export type FunctionCallOutputItemOutputInputImage$Outbound = {
+  detail: string;
+  file_id?: string | null | undefined;
+  image_url?: string | null | undefined;
+  type: "input_image";
+};
+
+/** @internal */
+export const FunctionCallOutputItemOutputInputImage$outboundSchema: z.ZodType<
+  FunctionCallOutputItemOutputInputImage$Outbound,
+  FunctionCallOutputItemOutputInputImage
+> = z.object({
+  detail: FunctionCallOutputItemDetail$outboundSchema,
+  fileId: z.nullable(z.string()).optional(),
+  imageUrl: z.nullable(z.string()).optional(),
+  type: z.literal("input_image"),
+}).transform((v) => {
+  return remap$(v, {
+    fileId: "file_id",
+    imageUrl: "image_url",
+  });
+});
+
+export function functionCallOutputItemOutputInputImageToJSON(
+  functionCallOutputItemOutputInputImage:
+    FunctionCallOutputItemOutputInputImage,
+): string {
+  return JSON.stringify(
+    FunctionCallOutputItemOutputInputImage$outboundSchema.parse(
+      functionCallOutputItemOutputInputImage,
+    ),
+  );
+}
+
+/** @internal */
+export type FunctionCallOutputItemOutputUnion1$Outbound =
+  | InputText$Outbound
+  | FunctionCallOutputItemOutputInputImage$Outbound
+  | InputFile$Outbound;
+
+/** @internal */
+export const FunctionCallOutputItemOutputUnion1$outboundSchema: z.ZodType<
+  FunctionCallOutputItemOutputUnion1$Outbound,
+  FunctionCallOutputItemOutputUnion1
+> = z.union([
+  InputText$outboundSchema,
+  z.lazy(() => FunctionCallOutputItemOutputInputImage$outboundSchema),
+  InputFile$outboundSchema,
+]);
+
+export function functionCallOutputItemOutputUnion1ToJSON(
+  functionCallOutputItemOutputUnion1: FunctionCallOutputItemOutputUnion1,
+): string {
+  return JSON.stringify(
+    FunctionCallOutputItemOutputUnion1$outboundSchema.parse(
+      functionCallOutputItemOutputUnion1,
+    ),
+  );
+}
+
+/** @internal */
+export type FunctionCallOutputItemOutputUnion2$Outbound =
+  | string
+  | Array<
+    | InputText$Outbound
+    | FunctionCallOutputItemOutputInputImage$Outbound
+    | InputFile$Outbound
+  >;
+
+/** @internal */
+export const FunctionCallOutputItemOutputUnion2$outboundSchema: z.ZodType<
+  FunctionCallOutputItemOutputUnion2$Outbound,
+  FunctionCallOutputItemOutputUnion2
+> = z.union([
+  z.string(),
+  z.array(z.union([
+    InputText$outboundSchema,
+    z.lazy(() => FunctionCallOutputItemOutputInputImage$outboundSchema),
+    InputFile$outboundSchema,
+  ])),
+]);
+
+export function functionCallOutputItemOutputUnion2ToJSON(
+  functionCallOutputItemOutputUnion2: FunctionCallOutputItemOutputUnion2,
+): string {
+  return JSON.stringify(
+    FunctionCallOutputItemOutputUnion2$outboundSchema.parse(
+      functionCallOutputItemOutputUnion2,
+    ),
+  );
+}
+
+/** @internal */
+export const FunctionCallOutputItemTypeFunctionCallOutput$outboundSchema:
+  z.ZodEnum<typeof FunctionCallOutputItemTypeFunctionCallOutput> = z.enum(
+    FunctionCallOutputItemTypeFunctionCallOutput,
+  );
+
+/** @internal */
+export type FunctionCallOutputItem$Outbound = {
+  call_id: string;
+  id?: string | null | undefined;
+  output:
+    | string
+    | Array<
+      | InputText$Outbound
+      | FunctionCallOutputItemOutputInputImage$Outbound
+      | InputFile$Outbound
+    >;
+  status?: string | null | undefined;
+  type: string;
+};
+
+/** @internal */
+export const FunctionCallOutputItem$outboundSchema: z.ZodType<
+  FunctionCallOutputItem$Outbound,
+  FunctionCallOutputItem
+> = z.object({
+  callId: z.string(),
+  id: z.nullable(z.string()).optional(),
+  output: z.union([
+    z.string(),
+    z.array(z.union([
+      InputText$outboundSchema,
+      z.lazy(() => FunctionCallOutputItemOutputInputImage$outboundSchema),
+      InputFile$outboundSchema,
+    ])),
+  ]),
+  status: z.nullable(ToolCallStatus$outboundSchema).optional(),
+  type: FunctionCallOutputItemTypeFunctionCallOutput$outboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    callId: "call_id",
+  });
+});
+
+export function functionCallOutputItemToJSON(
+  functionCallOutputItem: FunctionCallOutputItem,
+): string {
+  return JSON.stringify(
+    FunctionCallOutputItem$outboundSchema.parse(functionCallOutputItem),
+  );
+}

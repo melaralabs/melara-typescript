@@ -1,0 +1,54 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export type FilePath = {
+  fileId: string;
+  index: number;
+  type: "file_path";
+};
+
+/** @internal */
+export const FilePath$inboundSchema: z.ZodType<FilePath, unknown> = z.object({
+  file_id: z.string(),
+  index: z.int(),
+  type: z.literal("file_path"),
+}).transform((v) => {
+  return remap$(v, {
+    "file_id": "fileId",
+  });
+});
+/** @internal */
+export type FilePath$Outbound = {
+  file_id: string;
+  index: number;
+  type: "file_path";
+};
+
+/** @internal */
+export const FilePath$outboundSchema: z.ZodType<FilePath$Outbound, FilePath> = z
+  .object({
+    fileId: z.string(),
+    index: z.int(),
+    type: z.literal("file_path"),
+  }).transform((v) => {
+    return remap$(v, {
+      fileId: "file_id",
+    });
+  });
+
+export function filePathToJSON(filePath: FilePath): string {
+  return JSON.stringify(FilePath$outboundSchema.parse(filePath));
+}
+export function filePathFromJSON(
+  jsonString: string,
+): SafeParseResult<FilePath, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => FilePath$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("FilePath"),
+  );
+}

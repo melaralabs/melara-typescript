@@ -1,0 +1,43 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Image generation call completed
+ */
+export type ImageGenCallCompletedEvent = {
+  itemId: string;
+  outputIndex: number;
+  sequenceNumber: number;
+  type: "response.image_generation_call.completed";
+};
+
+/** @internal */
+export const ImageGenCallCompletedEvent$inboundSchema: z.ZodType<
+  ImageGenCallCompletedEvent,
+  unknown
+> = z.object({
+  item_id: z.string(),
+  output_index: z.int(),
+  sequence_number: z.int(),
+  type: z.literal("response.image_generation_call.completed"),
+}).transform((v) => {
+  return remap$(v, {
+    "item_id": "itemId",
+    "output_index": "outputIndex",
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function imageGenCallCompletedEventFromJSON(
+  jsonString: string,
+): SafeParseResult<ImageGenCallCompletedEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => ImageGenCallCompletedEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("ImageGenCallCompletedEvent"),
+  );
+}

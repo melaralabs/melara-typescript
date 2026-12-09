@@ -1,0 +1,37 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  WebSearchStatus,
+  WebSearchStatus$inboundSchema,
+} from "./websearchstatus.js";
+
+export type OutputItemFileSearchCall = {
+  id: string;
+  queries: Array<string>;
+  status: WebSearchStatus;
+  type: "file_search_call";
+};
+
+/** @internal */
+export const OutputItemFileSearchCall$inboundSchema: z.ZodType<
+  OutputItemFileSearchCall,
+  unknown
+> = z.object({
+  id: z.string(),
+  queries: z.array(z.string()),
+  status: WebSearchStatus$inboundSchema,
+  type: z.literal("file_search_call"),
+});
+
+export function outputItemFileSearchCallFromJSON(
+  jsonString: string,
+): SafeParseResult<OutputItemFileSearchCall, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OutputItemFileSearchCall$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OutputItemFileSearchCall"),
+  );
+}

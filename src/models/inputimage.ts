@@ -1,0 +1,101 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import * as openEnums from "../types/enums.js";
+import { ClosedEnum, OpenEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+export const InputImageDetail = {
+  Auto: "auto",
+  High: "high",
+  Low: "low",
+  Original: "original",
+} as const;
+export type InputImageDetail = OpenEnum<typeof InputImageDetail>;
+
+export const InputImageTypeEnum = {
+  InputImage: "input_image",
+} as const;
+export type InputImageTypeEnum = ClosedEnum<typeof InputImageTypeEnum>;
+
+/**
+ * Image input content item. Provide either an image_url (a URL or a base64 data URL) or the file_id of an uploaded image.
+ */
+export type InputImage = {
+  detail: InputImageDetail;
+  fileId?: string | null | undefined;
+  imageUrl?: string | null | undefined;
+  type: InputImageTypeEnum;
+};
+
+/** @internal */
+export const InputImageDetail$inboundSchema: z.ZodType<
+  InputImageDetail,
+  unknown
+> = openEnums.inboundSchema(InputImageDetail);
+/** @internal */
+export const InputImageDetail$outboundSchema: z.ZodType<
+  string,
+  InputImageDetail
+> = openEnums.outboundSchema(InputImageDetail);
+
+/** @internal */
+export const InputImageTypeEnum$inboundSchema: z.ZodEnum<
+  typeof InputImageTypeEnum
+> = z.enum(InputImageTypeEnum);
+/** @internal */
+export const InputImageTypeEnum$outboundSchema: z.ZodEnum<
+  typeof InputImageTypeEnum
+> = InputImageTypeEnum$inboundSchema;
+
+/** @internal */
+export const InputImage$inboundSchema: z.ZodType<InputImage, unknown> = z
+  .object({
+    detail: InputImageDetail$inboundSchema,
+    file_id: z.nullable(z.string()).optional(),
+    image_url: z.nullable(z.string()).optional(),
+    type: InputImageTypeEnum$inboundSchema,
+  }).transform((v) => {
+    return remap$(v, {
+      "file_id": "fileId",
+      "image_url": "imageUrl",
+    });
+  });
+/** @internal */
+export type InputImage$Outbound = {
+  detail: string;
+  file_id?: string | null | undefined;
+  image_url?: string | null | undefined;
+  type: string;
+};
+
+/** @internal */
+export const InputImage$outboundSchema: z.ZodType<
+  InputImage$Outbound,
+  InputImage
+> = z.object({
+  detail: InputImageDetail$outboundSchema,
+  fileId: z.nullable(z.string()).optional(),
+  imageUrl: z.nullable(z.string()).optional(),
+  type: InputImageTypeEnum$outboundSchema,
+}).transform((v) => {
+  return remap$(v, {
+    fileId: "file_id",
+    imageUrl: "image_url",
+  });
+});
+
+export function inputImageToJSON(inputImage: InputImage): string {
+  return JSON.stringify(InputImage$outboundSchema.parse(inputImage));
+}
+export function inputImageFromJSON(
+  jsonString: string,
+): SafeParseResult<InputImage, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => InputImage$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("InputImage"),
+  );
+}

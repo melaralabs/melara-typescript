@@ -1,0 +1,43 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+
+/**
+ * Web search call is searching
+ */
+export type WebSearchCallSearchingEvent = {
+  itemId: string;
+  outputIndex: number;
+  sequenceNumber: number;
+  type: "response.web_search_call.searching";
+};
+
+/** @internal */
+export const WebSearchCallSearchingEvent$inboundSchema: z.ZodType<
+  WebSearchCallSearchingEvent,
+  unknown
+> = z.object({
+  item_id: z.string(),
+  output_index: z.int(),
+  sequence_number: z.int(),
+  type: z.literal("response.web_search_call.searching"),
+}).transform((v) => {
+  return remap$(v, {
+    "item_id": "itemId",
+    "output_index": "outputIndex",
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function webSearchCallSearchingEventFromJSON(
+  jsonString: string,
+): SafeParseResult<WebSearchCallSearchingEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => WebSearchCallSearchingEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("WebSearchCallSearchingEvent"),
+  );
+}

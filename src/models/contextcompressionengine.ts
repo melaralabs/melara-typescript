@@ -1,0 +1,20 @@
+import * as z from "zod/v4";
+import { ClosedEnum } from "../types/enums.js";
+
+/**
+ * The compression engine to use. Defaults to "middle-out".
+ */
+export const ContextCompressionEngine = {
+  MiddleOut: "middle-out",
+} as const;
+/**
+ * The compression engine to use. Defaults to "middle-out".
+ */
+export type ContextCompressionEngine = ClosedEnum<
+  typeof ContextCompressionEngine
+>;
+
+/** @internal */
+export const ContextCompressionEngine$outboundSchema: z.ZodEnum<
+  typeof ContextCompressionEngine
+> = z.enum(ContextCompressionEngine);

@@ -1,0 +1,168 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { ClosedEnum } from "../types/enums.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  PreviewWebSearchUserLocation,
+  PreviewWebSearchUserLocation$inboundSchema,
+  PreviewWebSearchUserLocation$Outbound,
+  PreviewWebSearchUserLocation$outboundSchema,
+} from "./previewwebsearchuserlocation.js";
+import {
+  SearchContextSizeEnum,
+  SearchContextSizeEnum$inboundSchema,
+  SearchContextSizeEnum$outboundSchema,
+} from "./searchcontextsizeenum.js";
+import {
+  WebSearchDomainFilter,
+  WebSearchDomainFilter$inboundSchema,
+  WebSearchDomainFilter$Outbound,
+  WebSearchDomainFilter$outboundSchema,
+} from "./websearchdomainfilter.js";
+import {
+  WebSearchEngineEnum,
+  WebSearchEngineEnum$inboundSchema,
+  WebSearchEngineEnum$outboundSchema,
+} from "./websearchengineenum.js";
+import {
+  WebSearchMode,
+  WebSearchMode$inboundSchema,
+  WebSearchMode$outboundSchema,
+} from "./websearchmode.js";
+import {
+  XSearchOptions,
+  XSearchOptions$inboundSchema,
+  XSearchOptions$Outbound,
+  XSearchOptions$outboundSchema,
+} from "./xsearchoptions.js";
+
+export const PreviewWebSearchServerToolType = {
+  WebSearchPreview: "web_search_preview",
+} as const;
+export type PreviewWebSearchServerToolType = ClosedEnum<
+  typeof PreviewWebSearchServerToolType
+>;
+
+/**
+ * Web search preview tool configuration
+ */
+export type PreviewWebSearchServerTool = {
+  /**
+   * Which search engine to use. "auto" (default) uses native if the provider supports it, otherwise Exa. "native" forces the provider's built-in search. "exa" forces the Exa search API. "firecrawl" uses Firecrawl (requires BYOK). "parallel" uses the Parallel search API. "perplexity" uses the Perplexity Search API (raw ranked results).
+   */
+  engine?: WebSearchEngineEnum | undefined;
+  filters?: WebSearchDomainFilter | null | undefined;
+  /**
+   * Maximum number of search results to return per search call. Defaults to 5. Applies to Exa, Firecrawl, Parallel, and Perplexity engines; ignored with native provider search. Perplexity supports a maximum of 20; values above 20 are clamped.
+   */
+  maxResults?: number | undefined;
+  /**
+   * Maximum number of web searches the model may perform in a single request. Once reached, further search calls return an error result instead of executing. Applies to the Exa, Firecrawl, Parallel, and Perplexity engines. With native provider search, forwarded only to Anthropic (as `max_uses`); other native search providers have no equivalent parameter and ignore it.
+   */
+  maxUses?: number | undefined;
+  /**
+   * Engine-native search mode. Exa supports instant, fast, auto (default), deep-lite, deep, and deep-reasoning. Parallel supports turbo, fast, basic (default), and advanced. Modes unsupported by the selected engine are ignored.
+   */
+  mode?: WebSearchMode | undefined;
+  /**
+   * Size of the search context for web search tools
+   */
+  searchContextSize?: SearchContextSizeEnum | undefined;
+  type: PreviewWebSearchServerToolType;
+  userLocation?: PreviewWebSearchUserLocation | null | undefined;
+  /**
+   * Enable SpaceXAI X (Twitter) search alongside native web search, with optional filters. Only applies to SpaceXAI endpoints with native search; omit to search the web only. X search is billed separately by SpaceXAI, per post and per user profile fetched.
+   */
+  xSearch?: XSearchOptions | undefined;
+};
+
+/** @internal */
+export const PreviewWebSearchServerToolType$inboundSchema: z.ZodEnum<
+  typeof PreviewWebSearchServerToolType
+> = z.enum(PreviewWebSearchServerToolType);
+/** @internal */
+export const PreviewWebSearchServerToolType$outboundSchema: z.ZodEnum<
+  typeof PreviewWebSearchServerToolType
+> = PreviewWebSearchServerToolType$inboundSchema;
+
+/** @internal */
+export const PreviewWebSearchServerTool$inboundSchema: z.ZodType<
+  PreviewWebSearchServerTool,
+  unknown
+> = z.object({
+  engine: WebSearchEngineEnum$inboundSchema.optional(),
+  filters: z.nullable(WebSearchDomainFilter$inboundSchema).optional(),
+  max_results: z.int().optional(),
+  max_uses: z.int().optional(),
+  mode: WebSearchMode$inboundSchema.optional(),
+  search_context_size: SearchContextSizeEnum$inboundSchema.optional(),
+  type: PreviewWebSearchServerToolType$inboundSchema,
+  user_location: z.nullable(PreviewWebSearchUserLocation$inboundSchema)
+    .optional(),
+  x_search: XSearchOptions$inboundSchema.optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "max_results": "maxResults",
+    "max_uses": "maxUses",
+    "search_context_size": "searchContextSize",
+    "user_location": "userLocation",
+    "x_search": "xSearch",
+  });
+});
+/** @internal */
+export type PreviewWebSearchServerTool$Outbound = {
+  engine?: string | undefined;
+  filters?: WebSearchDomainFilter$Outbound | null | undefined;
+  max_results?: number | undefined;
+  max_uses?: number | undefined;
+  mode?: string | undefined;
+  search_context_size?: string | undefined;
+  type: string;
+  user_location?: PreviewWebSearchUserLocation$Outbound | null | undefined;
+  x_search?: XSearchOptions$Outbound | undefined;
+};
+
+/** @internal */
+export const PreviewWebSearchServerTool$outboundSchema: z.ZodType<
+  PreviewWebSearchServerTool$Outbound,
+  PreviewWebSearchServerTool
+> = z.object({
+  engine: WebSearchEngineEnum$outboundSchema.optional(),
+  filters: z.nullable(WebSearchDomainFilter$outboundSchema).optional(),
+  maxResults: z.int().optional(),
+  maxUses: z.int().optional(),
+  mode: WebSearchMode$outboundSchema.optional(),
+  searchContextSize: SearchContextSizeEnum$outboundSchema.optional(),
+  type: PreviewWebSearchServerToolType$outboundSchema,
+  userLocation: z.nullable(PreviewWebSearchUserLocation$outboundSchema)
+    .optional(),
+  xSearch: XSearchOptions$outboundSchema.optional(),
+}).transform((v) => {
+  return remap$(v, {
+    maxResults: "max_results",
+    maxUses: "max_uses",
+    searchContextSize: "search_context_size",
+    userLocation: "user_location",
+    xSearch: "x_search",
+  });
+});
+
+export function previewWebSearchServerToolToJSON(
+  previewWebSearchServerTool: PreviewWebSearchServerTool,
+): string {
+  return JSON.stringify(
+    PreviewWebSearchServerTool$outboundSchema.parse(previewWebSearchServerTool),
+  );
+}
+export function previewWebSearchServerToolFromJSON(
+  jsonString: string,
+): SafeParseResult<PreviewWebSearchServerTool, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => PreviewWebSearchServerTool$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("PreviewWebSearchServerTool"),
+  );
+}

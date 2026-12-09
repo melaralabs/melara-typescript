@@ -1,0 +1,46 @@
+import { en } from "../locales/en.js";
+import * as z from "zod/v4";
+import { remap as remap$ } from "../lib/primitives.js";
+import { safeParse } from "../lib/schemas.js";
+import { Result as SafeParseResult } from "../types/fp.js";
+import { SDKValidationError } from "./errors/sdkvalidationerror.js";
+import {
+  OpenResponsesResult,
+  OpenResponsesResult$inboundSchema,
+} from "./openresponsesresult.js";
+
+/**
+ * Event emitted when a response is created
+ */
+export type OpenResponsesCreatedEvent = {
+  /**
+   * Complete non-streaming response from the Responses API
+   */
+  response: OpenResponsesResult;
+  sequenceNumber: number;
+  type: "response.created";
+};
+
+/** @internal */
+export const OpenResponsesCreatedEvent$inboundSchema: z.ZodType<
+  OpenResponsesCreatedEvent,
+  unknown
+> = z.object({
+  response: OpenResponsesResult$inboundSchema,
+  sequence_number: z.int(),
+  type: z.literal("response.created"),
+}).transform((v) => {
+  return remap$(v, {
+    "sequence_number": "sequenceNumber",
+  });
+});
+
+export function openResponsesCreatedEventFromJSON(
+  jsonString: string,
+): SafeParseResult<OpenResponsesCreatedEvent, SDKValidationError> {
+  return safeParse(
+    jsonString,
+    (x) => OpenResponsesCreatedEvent$inboundSchema.parse(JSON.parse(x)),
+    en.parseModel("OpenResponsesCreatedEvent"),
+  );
+}
