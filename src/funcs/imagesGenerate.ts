@@ -290,7 +290,7 @@ async function $do(
     | SDKValidationError
   >(
     M.json(200, operations.CreateImagesResponse$inboundSchema),
-    M.sse(200, operations.CreateImagesResponse$inboundSchema),
+    M.sse(200, operations.createImagesResponseSchema({ response, request: req })),
     M.jsonErr(400, errors.BadRequestResponseError$inboundSchema),
     M.jsonErr(401, errors.UnauthorizedResponseError$inboundSchema),
     M.jsonErr(402, errors.PaymentRequiredResponseError$inboundSchema),

@@ -7,6 +7,8 @@ export type Fetcher = (
 
 export type Awaitable<T> = T | Promise<T>;
 
+const isBun = typeof globalThis !== "undefined" && "Bun" in globalThis;
+
 const DEFAULT_FETCHER: Fetcher = (input, init) => {
   // If input is a Request and init is undefined, Bun will discard the method,
   // headers, body and other options that were set on the request object.
@@ -48,7 +50,7 @@ export class HTTPClient {
     this.fetcher = options.fetcher || DEFAULT_FETCHER;
   }
 
-  async request(request: Request): Promise<Response> {
+  async request(request: Request, signal?: AbortSignal): Promise<Response> {
     let req = request;
     for (const hook of this.requestHooks) {
       const nextRequest = await hook(req);
@@ -57,8 +59,13 @@ export class HTTPClient {
       }
     }
 
+    const effectiveSignal =
+      signal && req === request ? signal : req.signal;
     try {
-      const res = await this.fetcher(req);
+      // Pass signal via init outside Bun to keep a strong ref against GC in Node fetch.
+      const res = effectiveSignal && !isBun
+        ? await this.fetcher(req, { signal: effectiveSignal })
+        : await this.fetcher(req);
 
       for (const hook of this.responseHooks) {
         await hook(res, req);

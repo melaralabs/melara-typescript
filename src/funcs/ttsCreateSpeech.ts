@@ -31,34 +31,75 @@ import { Result } from "../types/fp.js";
  * @remarks
  * Synthesizes audio from the input text. Returns a raw audio bytestream in the requested format (e.g. mp3, pcm, wav).
  */
+export type SpeechUrlResponse = {
+  url: string;
+  expiresAt: number;
+  mediaType: string;
+};
+
+const SpeechUrlResponse$inboundSchema: z.ZodType<SpeechUrlResponse, unknown> = z
+  .object({
+    url: z.string(),
+    expires_at: z.number(),
+    media_type: z.string(),
+  })
+  .transform((v) => ({
+    url: v.url,
+    expiresAt: v.expires_at,
+    mediaType: v.media_type,
+  }));
+
+type TtsCreateSpeechError =
+  | errors.BadRequestResponseError
+  | errors.UnauthorizedResponseError
+  | errors.PaymentRequiredResponseError
+  | errors.ForbiddenResponseError
+  | errors.NotFoundResponseError
+  | errors.PayloadTooLargeResponseError
+  | errors.TooManyRequestsResponseError
+  | errors.InternalServerResponseError
+  | errors.BadGatewayResponseError
+  | errors.ServiceUnavailableResponseError
+  | errors.EdgeNetworkTimeoutResponseError
+  | errors.ProviderOverloadedResponseError
+  | MelaraError
+  | ResponseValidationError
+  | ConnectionError
+  | RequestAbortedError
+  | RequestTimeoutError
+  | InvalidRequestError
+  | UnexpectedClientError
+  | SDKValidationError;
+
+export function ttsCreateSpeech(
+  client: MelaraCore,
+  request: operations.CreateAudioSpeechRequest & {
+    speechRequest: { outputDelivery: "url" };
+  },
+  options?: RequestOptions,
+): APIPromise<
+  Result<SpeechUrlResponse | ReadableStream<Uint8Array>, TtsCreateSpeechError>
+>;
+export function ttsCreateSpeech(
+  client: MelaraCore,
+  request: operations.CreateAudioSpeechRequest & {
+    speechRequest: { outputDelivery?: "stream" | undefined };
+  },
+  options?: RequestOptions,
+): APIPromise<Result<ReadableStream<Uint8Array>, TtsCreateSpeechError>>;
 export function ttsCreateSpeech(
   client: MelaraCore,
   request: operations.CreateAudioSpeechRequest,
   options?: RequestOptions,
 ): APIPromise<
-  Result<
-    ReadableStream<Uint8Array>,
-    | errors.BadRequestResponseError
-    | errors.UnauthorizedResponseError
-    | errors.PaymentRequiredResponseError
-    | errors.ForbiddenResponseError
-    | errors.NotFoundResponseError
-    | errors.PayloadTooLargeResponseError
-    | errors.TooManyRequestsResponseError
-    | errors.InternalServerResponseError
-    | errors.BadGatewayResponseError
-    | errors.ServiceUnavailableResponseError
-    | errors.EdgeNetworkTimeoutResponseError
-    | errors.ProviderOverloadedResponseError
-    | MelaraError
-    | ResponseValidationError
-    | ConnectionError
-    | RequestAbortedError
-    | RequestTimeoutError
-    | InvalidRequestError
-    | UnexpectedClientError
-    | SDKValidationError
-  >
+  Result<ReadableStream<Uint8Array> | SpeechUrlResponse, TtsCreateSpeechError>
+>;
+export function ttsCreateSpeech(
+  client: MelaraCore,
+  request: operations.CreateAudioSpeechRequest,
+  options?: RequestOptions,
+): APIPromise<
+  Result<ReadableStream<Uint8Array> | SpeechUrlResponse, TtsCreateSpeechError>
 > {
   return new APIPromise($do(
     client,
@@ -74,7 +115,7 @@ async function $do(
 ): Promise<
   [
     Result<
-      ReadableStream<Uint8Array>,
+      ReadableStream<Uint8Array> | SpeechUrlResponse,
       | errors.BadRequestResponseError
       | errors.UnauthorizedResponseError
       | errors.PaymentRequiredResponseError
@@ -112,9 +153,10 @@ async function $do(
 
   const path = pathToFunc("/audio/speech")();
 
+  const wantsUrl = payload.SpeechRequest.output_delivery === "url";
   const headers = new Headers(compactMap({
     "Content-Type": "application/json",
-    Accept: "audio/*",
+    Accept: wantsUrl ? "application/json, audio/*" : "audio/*",
     "X-Melara-App-Url": encodeSimple(
       "X-Melara-App-Url",
       payload["HTTP-Referer"] ?? client._options.httpReferer,
@@ -179,7 +221,7 @@ async function $do(
   };
 
   const [result] = await M.match<
-    ReadableStream<Uint8Array>,
+    ReadableStream<Uint8Array> | SpeechUrlResponse,
     | errors.BadRequestResponseError
     | errors.UnauthorizedResponseError
     | errors.PaymentRequiredResponseError
@@ -206,6 +248,7 @@ async function $do(
       z.custom<ReadableStream<Uint8Array>>(x => x instanceof ReadableStream),
       { ctype: "audio/*" },
     ),
+    M.json(200, SpeechUrlResponse$inboundSchema),
     M.jsonErr(400, errors.BadRequestResponseError$inboundSchema),
     M.jsonErr(401, errors.UnauthorizedResponseError$inboundSchema),
     M.jsonErr(402, errors.PaymentRequiredResponseError$inboundSchema),

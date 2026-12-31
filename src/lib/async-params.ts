@@ -1,11 +1,21 @@
 import { en } from "../locales/en.js";
 import type { OpenResponsesResult } from '../models/openresponsesresult.js';
 import type { ResponsesRequest } from '../models/responsesrequest.js';
+import type { DoomLoopConfig } from './doom-loop.js';
+import type { HooksManager } from './hooks-manager.js';
+import type { MelaraServerTool } from './server-tools.js';
 import type { ToolContextMapWithShared, ParsedToolCall, RejectToolCallsInput, StateAccessor, StopWhen, Tool, TurnContext } from './tool-types.js';
 import type { ContextInput } from './tool-context.js';
 
 // Re-export Tool type for convenience
 export type { Tool } from './tool-types.js';
+
+export type CallModelTool = Tool | MelaraServerTool;
+
+export type ExtractClientTools<TTools extends readonly CallModelTool[]> =
+  TTools extends readonly Tool[]
+    ? TTools
+    : readonly Extract<TTools[number], Tool>[];
 
 /**
  * Type guard to check if a value is a parameter function
@@ -38,7 +48,7 @@ export type FieldOrAsyncFunction<T> = T | ((context: TurnContext) => T | Promise
  * Base input type for callModel without approval-related fields
  */
 type BaseCallModelInput<
-  TTools extends readonly Tool[] = readonly Tool[],
+  TTools extends readonly CallModelTool[] = readonly CallModelTool[],
   TShared extends Record<string, unknown> = Record<string, never>,
 > = {
   [K in keyof Omit<ResponsesRequest, 'stream' | 'tools'>]?: FieldOrAsyncFunction<
@@ -46,15 +56,15 @@ type BaseCallModelInput<
   >;
 } & {
   tools?: TTools;
-  stopWhen?: StopWhen<TTools>;
+  stopWhen?: StopWhen<ExtractClientTools<TTools>>;
   /** Typed context data passed to tools via contextSchema. Includes optional `shared` key. */
-  context?: ContextInput<ToolContextMapWithShared<TTools, TShared>>;
+  context?: ContextInput<ToolContextMapWithShared<ExtractClientTools<TTools>, TShared>>;
   /**
    * Call-level approval check - overrides tool-level requireApproval setting
    * Receives the tool call and turn context, can be sync or async
    */
   requireApproval?: (
-    toolCall: ParsedToolCall<TTools[number]>,
+    toolCall: ParsedToolCall<ExtractClientTools<TTools>[number]>,
     context: TurnContext
   ) => boolean | Promise<boolean>;
   /**
@@ -67,14 +77,17 @@ type BaseCallModelInput<
    * Receives the turn context and the completed response for that turn
    */
   onTurnEnd?: (context: TurnContext, response: OpenResponsesResult) => void | Promise<void>;
+  toolTimeoutMs?: number;
+  hooks?: HooksManager;
+  doomLoop?: DoomLoopConfig;
 };
 
 /**
  * Approval params when state is provided (allows approve/reject)
  */
-type ApprovalParamsWithState<TTools extends readonly Tool[] = readonly Tool[]> = {
+type ApprovalParamsWithState<TTools extends readonly CallModelTool[] = readonly CallModelTool[]> = {
   /** State accessor for multi-turn persistence and approval gates */
-  state: StateAccessor<TTools>;
+  state: StateAccessor<ExtractClientTools<TTools>>;
   /** Tool call IDs to approve (for resuming from awaiting_approval status) */
   approveToolCalls?: string[];
   /** Tool call IDs to reject, or a map of callId to rejection reason */
@@ -104,7 +117,7 @@ type ApprovalParamsWithoutState = {
  * - Using these without `state` will cause a TypeScript error
  */
 export type CallModelInput<
-  TTools extends readonly Tool[] = readonly Tool[],
+  TTools extends readonly CallModelTool[] = readonly CallModelTool[],
   TShared extends Record<string, unknown> = Record<string, never>,
 > =
   BaseCallModelInput<TTools, TShared> & (ApprovalParamsWithState<TTools> | ApprovalParamsWithoutState);
@@ -113,7 +126,7 @@ export type CallModelInput<
  * CallModelInput variant that requires state - use when approval workflows are needed
  */
 export type CallModelInputWithState<
-  TTools extends readonly Tool[] = readonly Tool[],
+  TTools extends readonly CallModelTool[] = readonly CallModelTool[],
   TShared extends Record<string, unknown> = Record<string, never>,
 > =
   BaseCallModelInput<TTools, TShared> & ApprovalParamsWithState<TTools>;
@@ -165,6 +178,9 @@ export async function resolveAsyncFunctions<TTools extends readonly Tool[] = rea
     'sharedContextSchema',   // Client-side schema for shared context validation
     'onTurnStart',           // Client-side turn start callback
     'onTurnEnd',             // Client-side turn end callback
+    'toolTimeoutMs',         // Client-side tool execution timeout
+    'hooks',                 // Client-side lifecycle hooks manager
+    'doomLoop',              // Client-side repeated tool call guard
   ]);
 
   // Iterate over all keys in the input

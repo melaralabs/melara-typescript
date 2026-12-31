@@ -1,23 +1,33 @@
 import { ClientSDK } from "../lib/sdks.js";
+import { Batches } from "./batches.js";
 import { Beta } from "./beta.js";
 import { Chat } from "./chat.js";
+import { Decisions } from "./decisions.js";
 import { Embeddings } from "./embeddings.js";
+import { Extractions } from "./extractions.js";
+import { Generations } from "./generations.js";
 import { Guardrails } from "./guardrails.js";
 import { Images } from "./images.js";
+import { Messages } from "./messages.js";
 import { Models } from "./models.js";
+import { Rerank } from "./rerank.js";
 import { Responses } from "./responses.js";
 import { Search } from "./search.js";
 import { STT } from "./stt.js";
+import { Tools } from "./tools.js";
 import { TTS } from "./tts.js";
+import { Videos } from "./videos.js";
 // #region imports
 import type { $ZodObject, $ZodShape, infer as zodInfer } from "zod/v4/core";
 import {
   callModel as callModelFunc,
   type CallModelInput,
+  type CallModelTool,
 } from "../funcs/call-model.js";
+import type { ExtractClientTools } from "../lib/async-params.js";
 import type { ModelResult } from "../lib/model-result.js";
 import type { RequestOptions } from "../lib/sdks.js";
-import { type Tool, ToolType } from "../lib/tool-types.js";
+import { ToolType } from "../lib/tool-types.js";
 import { Realtime } from "./realtime.js";
 
 export { ToolType };
@@ -81,8 +91,48 @@ export class Melara extends ClientSDK {
     return (this._search ??= new Search(this._options));
   }
 
+  private _videos?: Videos;
+  get videos(): Videos {
+    return (this._videos ??= new Videos(this._options));
+  }
+
+  private _batches?: Batches;
+  get batches(): Batches {
+    return (this._batches ??= new Batches(this._options));
+  }
+
+  private _rerank?: Rerank;
+  get rerank(): Rerank {
+    return (this._rerank ??= new Rerank(this._options));
+  }
+
+  private _decisions?: Decisions;
+  get decisions(): Decisions {
+    return (this._decisions ??= new Decisions(this._options));
+  }
+
+  private _extractions?: Extractions;
+  get extractions(): Extractions {
+    return (this._extractions ??= new Extractions(this._options));
+  }
+
+  private _generations?: Generations;
+  get generations(): Generations {
+    return (this._generations ??= new Generations(this._options));
+  }
+
+  private _tools?: Tools;
+  get tools(): Tools {
+    return (this._tools ??= new Tools(this._options));
+  }
+
+  private _messages?: Messages;
+  get messages(): Messages {
+    return (this._messages ??= new Messages(this._options));
+  }
+
   callModel<
-    TTools extends readonly Tool[],
+    TTools extends readonly CallModelTool[],
     TSharedSchema extends $ZodObject<$ZodShape> | undefined = undefined,
     TShared extends Record<string, unknown> = TSharedSchema extends
       $ZodObject<$ZodShape> ? zodInfer<TSharedSchema> : Record<string, never>,
@@ -91,7 +141,7 @@ export class Melara extends ClientSDK {
       sharedContextSchema?: TSharedSchema;
     },
     options?: RequestOptions,
-  ): ModelResult<TTools, TShared> {
+  ): ModelResult<ExtractClientTools<TTools>, TShared> {
     return callModelFunc(this, request, options);
   }
   // #endregion sdk-class-body

@@ -15,6 +15,12 @@ export const InputVideoProcessing = {
  */
 export type InputVideoProcessing = OpenEnum<typeof InputVideoProcessing>;
 
+export type VideoMetadata = {
+  fps?: number | undefined;
+  startOffset?: string | number | undefined;
+  endOffset?: string | number | undefined;
+};
+
 /**
  * Video input content item
  */
@@ -24,6 +30,8 @@ export type InputVideo = {
    */
   processing?: InputVideoProcessing | undefined;
   type: "input_video";
+  /** Optional sampling and clipping metadata for the video input. */
+  videoMetadata?: VideoMetadata | undefined;
   /**
    * A base64 data URL or remote URL that resolves to a video file
    */
@@ -40,6 +48,11 @@ export const InputVideoProcessing$outboundSchema: z.ZodType<
 export type InputVideo$Outbound = {
   processing?: string | undefined;
   type: "input_video";
+  video_metadata?: {
+    fps?: number | undefined;
+    start_offset?: string | number | undefined;
+    end_offset?: string | number | undefined;
+  } | undefined;
   video_url: string;
 };
 
@@ -50,9 +63,18 @@ export const InputVideo$outboundSchema: z.ZodType<
 > = z.object({
   processing: InputVideoProcessing$outboundSchema.optional(),
   type: z.literal("input_video"),
+  videoMetadata: z.object({
+    fps: z.number().optional(),
+    startOffset: z.union([z.string(), z.number()]).optional(),
+    endOffset: z.union([z.string(), z.number()]).optional(),
+  }).transform((v) => remap$(v, {
+    startOffset: "start_offset",
+    endOffset: "end_offset",
+  })).optional(),
   videoUrl: z.string(),
 }).transform((v) => {
   return remap$(v, {
+    videoMetadata: "video_metadata",
     videoUrl: "video_url",
   });
 });

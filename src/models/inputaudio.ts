@@ -14,8 +14,9 @@ export const FormatEnum = {
 export type FormatEnum = OpenEnum<typeof FormatEnum>;
 
 export type InputAudioInputAudio = {
-  data: string;
-  format: FormatEnum;
+  audioUrl?: string | undefined;
+  data?: string | undefined;
+  format?: FormatEnum | undefined;
 };
 
 /**
@@ -38,13 +39,18 @@ export const InputAudioInputAudio$inboundSchema: z.ZodType<
   InputAudioInputAudio,
   unknown
 > = z.object({
-  data: z.string(),
-  format: FormatEnum$inboundSchema,
-});
+  audio_url: z.string().optional(),
+  data: z.string().optional(),
+  format: FormatEnum$inboundSchema.optional(),
+}).refine(
+  (v) => v.audio_url != null || (v.data != null && v.format != null),
+  { message: en.inputValidationFailed },
+).transform((v) => remap$(v, { "audio_url": "audioUrl" }));
 /** @internal */
 export type InputAudioInputAudio$Outbound = {
-  data: string;
-  format: string;
+  audio_url?: string | undefined;
+  data?: string | undefined;
+  format?: string | undefined;
 };
 
 /** @internal */
@@ -52,9 +58,13 @@ export const InputAudioInputAudio$outboundSchema: z.ZodType<
   InputAudioInputAudio$Outbound,
   InputAudioInputAudio
 > = z.object({
-  data: z.string(),
-  format: FormatEnum$outboundSchema,
-});
+  audioUrl: z.string().optional(),
+  data: z.string().optional(),
+  format: FormatEnum$outboundSchema.optional(),
+}).refine(
+  (v) => v.audioUrl != null || (v.data != null && v.format != null),
+  { message: en.inputValidationFailed },
+).transform((v) => remap$(v, { audioUrl: "audio_url" }));
 
 export function inputAudioInputAudioToJSON(
   inputAudioInputAudio: InputAudioInputAudio,

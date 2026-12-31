@@ -24,9 +24,14 @@ export function pathToFunc(
           );
         }
 
-        return options?.charEncoding === "percent"
-          ? encodeURIComponent(`${value}`)
-          : `${value}`;
+        const stringValue = `${value}`;
+        if (stringValue === "." || stringValue === "..") {
+          throw new Error(en.parameterCannotBeDotSegment(placeholder));
+        }
+
+        return options?.charEncoding === "none"
+          ? stringValue
+          : encodeURIComponent(stringValue);
       })
       .replace(/^\/+/, "");
   };

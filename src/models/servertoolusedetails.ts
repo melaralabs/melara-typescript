@@ -17,6 +17,7 @@ export type ServerToolUseDetails = {
    * Total number of Melara server-orchestrated tool calls the model requested, across all tool types. Provider-native tools (e.g. native web search) are not counted here.
    */
   toolCallsRequested?: number | null | undefined;
+  webFetchRequests?: number | null | undefined;
   /**
    * Number of web searches performed by server-side tools. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two.
    */
@@ -30,11 +31,13 @@ export const ServerToolUseDetails$inboundSchema: z.ZodType<
 > = z.object({
   tool_calls_executed: z.nullable(z.int()).optional(),
   tool_calls_requested: z.nullable(z.int()).optional(),
+  web_fetch_requests: z.nullable(z.int()).optional(),
   web_search_requests: z.nullable(z.int()).optional(),
 }).transform((v) => {
   return remap$(v, {
     "tool_calls_executed": "toolCallsExecuted",
     "tool_calls_requested": "toolCallsRequested",
+    "web_fetch_requests": "webFetchRequests",
     "web_search_requests": "webSearchRequests",
   });
 });

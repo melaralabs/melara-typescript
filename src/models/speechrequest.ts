@@ -47,6 +47,8 @@ export type SpeechRequest = {
    * Audio output format
    */
   responseFormat?: SpeechRequestResponseFormat | undefined;
+  /** Delivery mode for synthesized audio (`"stream"` or `"url"`). */
+  outputDelivery?: "stream" | "url" | undefined;
   /**
    * A unique identifier for grouping related requests (e.g., a conversation or agent workflow). Used for observability grouping in Broadcast and private logging; never sent to the provider. If provided in both the request body and the x-session-id header, the body value takes precedence. Maximum of 256 characters.
    */
@@ -81,6 +83,7 @@ export type SpeechRequest$Outbound = {
   input: string;
   input_references?: Array<SpeechInputReference$Outbound> | undefined;
   model: string;
+  output_delivery?: "stream" | "url" | undefined;
   response_format: string;
   session_id?: string | undefined;
   speed?: number | undefined;
@@ -98,6 +101,7 @@ export const SpeechRequest$outboundSchema: z.ZodType<
   input: z.string(),
   inputReferences: z.array(SpeechInputReference$outboundSchema).optional(),
   model: z.string(),
+  outputDelivery: z.enum(["stream", "url"]).optional(),
   responseFormat: SpeechRequestResponseFormat$outboundSchema.default("pcm"),
   sessionId: z.string().optional(),
   speed: z.number().optional(),
@@ -108,6 +112,7 @@ export const SpeechRequest$outboundSchema: z.ZodType<
 }).transform((v) => {
   return remap$(v, {
     inputReferences: "input_references",
+    outputDelivery: "output_delivery",
     responseFormat: "response_format",
     sessionId: "session_id",
   });

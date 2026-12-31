@@ -32,6 +32,11 @@ export type ChatUsageCompletionTokensDetails = {
   rejectedPredictionTokens?: number | null | undefined;
 };
 
+export type CacheWriteTokensDetails = {
+  ttl30mTokens?: number | null | undefined;
+  ttl12hTokens?: number | null | undefined;
+};
+
 /**
  * Detailed prompt token usage
  */
@@ -44,6 +49,7 @@ export type ChatUsagePromptTokensDetails = {
    * Tokens written to cache. Only returned for models with explicit caching and cache write pricing.
    */
   cacheWriteTokens?: number | undefined;
+  cacheWriteTokensDetails?: CacheWriteTokensDetails | null | undefined;
   /**
    * Cached prompt tokens
    */
@@ -131,12 +137,22 @@ export const ChatUsagePromptTokensDetails$inboundSchema: z.ZodType<
 > = z.object({
   audio_tokens: z.int().optional(),
   cache_write_tokens: z.int().optional(),
+  cache_write_tokens_details: z.nullable(
+    z.object({
+      ttl_30m_tokens: z.nullable(z.int()).optional(),
+      ttl_12h_tokens: z.nullable(z.int()).optional(),
+    }).transform((v) => remap$(v, {
+      "ttl_30m_tokens": "ttl30mTokens",
+      "ttl_12h_tokens": "ttl12hTokens",
+    })),
+  ).optional(),
   cached_tokens: z.int().optional(),
   video_tokens: z.int().optional(),
 }).transform((v) => {
   return remap$(v, {
     "audio_tokens": "audioTokens",
     "cache_write_tokens": "cacheWriteTokens",
+    "cache_write_tokens_details": "cacheWriteTokensDetails",
     "cached_tokens": "cachedTokens",
     "video_tokens": "videoTokens",
   });

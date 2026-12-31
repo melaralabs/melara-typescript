@@ -147,6 +147,7 @@ export type ToolApprovalCheck<TInput> = (
 export interface BaseToolFunction<TInput extends $ZodObject<$ZodShape>> {
   name: string;
   description?: string;
+  strict?: boolean;
   inputSchema: TInput;
   /** Zod schema declaring the context data this tool needs */
   contextSchema?: $ZodObject<$ZodShape>;
@@ -156,6 +157,7 @@ export interface BaseToolFunction<TInput extends $ZodObject<$ZodShape>> {
    * Can be a boolean or an async function that receives the tool's input params and context
    */
   requireApproval?: boolean | ToolApprovalCheck<zodInfer<TInput>>;
+  toModelOutput?: (params: { input: zodInfer<TInput>; output: unknown }) => unknown;
 }
 
 /**
@@ -387,6 +389,8 @@ export interface ToolExecutionResult<T extends Tool> {
   preliminaryResults?: T extends ToolWithGenerator<$ZodObject<$ZodShape>, infer E>
   ? zodInfer<E>[]
   : undefined; // All yielded values from generator
+  modelOutput?: unknown;
+  executedArgs?: unknown;
   error?: Error;
 }
 

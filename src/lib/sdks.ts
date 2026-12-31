@@ -25,10 +25,15 @@ import { combineSignals } from "./primitives.js";
 import { retry, RetryConfig } from "./retries.js";
 import { SecurityState } from "./security.js";
 
+const responseSignals = new WeakMap<Response, AbortSignal>();
+
+export function getResponseAbortSignal(response: Response): AbortSignal | undefined {
+  return responseSignals.get(response);
+}
+
 export type RequestOptions = {
   /**
-   * Sets a timeout, in milliseconds, on HTTP requests made by an SDK method. If
-   * `fetchOptions.signal` is set then it will take precedence over this option.
+   * HTTP request timeout in milliseconds; composed with `signal` when set.
    */
   timeoutMs?: number;
   /**
@@ -230,7 +235,7 @@ export class ClientSDK {
       ...options?.fetchOptions,
       ...options,
     };
-    if (!fetchOptions?.signal && conf.timeoutMs != null && conf.timeoutMs > 0) {
+    if (conf.timeoutMs != null && conf.timeoutMs > 0) {
       context.timeoutMs = conf.timeoutMs;
     }
 
@@ -284,10 +289,12 @@ export class ClientSDK {
       async () => {
         const cloned = request.clone();
         let attempt = cloned;
+        let activeSignal: AbortSignal | undefined = cloned.signal;
         if (timeoutMs != null && timeoutMs > 0) {
           const timeoutSignal = AbortSignal.timeout(timeoutMs);
           const combined = combineSignals(cloned.signal, timeoutSignal)
             ?? timeoutSignal;
+          activeSignal = combined;
           attempt = new Request(cloned, { signal: combined });
         }
         const req = await this.#hooks.beforeRequest(context, attempt);
@@ -295,7 +302,14 @@ export class ClientSDK {
           this.#logger?.log(en.failedToLogRequest, e)
         );
 
-        let response = await this.#httpClient.request(req);
+        let response = await this.#httpClient.request(
+          req,
+          req === attempt ? activeSignal : req.signal,
+        );
+        const usedSignal = req === attempt ? activeSignal : req.signal;
+        if (usedSignal) {
+          responseSignals.set(response, usedSignal);
+        }
 
         try {
           if (isErrorStatusCode(response.status)) {

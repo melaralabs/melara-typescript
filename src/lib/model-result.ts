@@ -1,4 +1,5 @@
 import { en } from "../locales/en.js";
+import * as z4 from 'zod/v4';
 import type { MelaraCore } from '../core.js';
 import type { FunctionCallOutputItem } from '../models/functioncalloutputitem.js';
 import type { InputsUnion, InputsUnion1 } from '../models/inputsunion.js';
@@ -10,7 +11,9 @@ import type { ResponsesRequest } from '../models/responsesrequest.js';
 import type { StreamEvents } from '../models/streamevents.js';
 import type { TextDeltaEvent } from '../models/textdeltaevent.js';
 import type { CallModelInput } from './async-params.js';
+import { type DoomLoopConfig, DoomLoopDetector } from './doom-loop.js';
 import type { EventStream } from './event-streams.js';
+import type { HooksManager } from './hooks-manager.js';
 import type { RequestOptions } from './sdks.js';
 import type { $ZodObject, $ZodShape } from 'zod/v4/core';
 import type {
@@ -68,7 +71,13 @@ import {
   type ItemInProgress,
   type StreamableOutputItem,
 } from './stream-transformers.js';
-import { executeTool } from './tool-executor.js';
+import {
+  assertUniqueToolNames,
+  executeTool,
+  getToolResultWireOutput,
+  resolveModelOutput,
+  validateToolInput,
+} from './tool-executor.js';
 import { executeNextTurnParamsFunctions, applyNextTurnParamsToRequest } from './next-turn-params.js';
 import { hasExecuteFunction, isToolCallOutputEvent } from './tool-types.js';
 import { isStopConditionMet, stepCountIs } from './stop-conditions.js';
@@ -84,6 +93,24 @@ import {
   isReasoningDeltaEvent,
   hasTypeProperty,
 } from './stream-type-guards.js';
+
+function isForcedToolChoice(choice: unknown): boolean {
+  if (choice === 'required') {
+    return true;
+  }
+  if (typeof choice !== 'object' || choice === null || Array.isArray(choice)) {
+    return false;
+  }
+  const record = choice as Record<string, unknown>;
+  const type = record['type'];
+  if (type === 'auto' || type === 'none') {
+    return false;
+  }
+  if (type === 'allowed_tools') {
+    return record['mode'] === 'required';
+  }
+  return type != null;
+}
 
 function safeParseToolOutput(raw: unknown): unknown {
   if (typeof raw !== 'string') {
@@ -273,6 +300,9 @@ export interface GetResponseOptions<
   onTurnStart?: (context: TurnContext) => void | Promise<void>;
   /** Callback invoked at the end of each tool execution turn */
   onTurnEnd?: (context: TurnContext, response: OpenResponsesResult) => void | Promise<void>;
+  toolTimeoutMs?: number;
+  hooks?: HooksManager;
+  doomLoop?: DoomLoopConfig;
 }
 
 /**
@@ -346,12 +376,37 @@ export class ModelResult<
   private initialPipePromise: Promise<void> | null = null;
   private activeFollowUpStream: ReusableReadableStream<StreamEvents> | null = null;
   private readonly abortController = new AbortController();
+  private callerAbortCleanup: (() => void) | null = null;
+  private consumedForcedToolChoice = false;
 
   // Context store for typed tool context (persists across turns)
   private contextStore: ToolContextStore | null = null;
+  private readonly doomLoopDetector: DoomLoopDetector | null;
+  private doomLoopStopped = false;
+  private emittedInitialPostModelCall = false;
 
   constructor(options: GetResponseOptions<TTools, TShared>) {
     this.options = options;
+    this.doomLoopDetector = options.doomLoop ? new DoomLoopDetector(options.doomLoop) : null;
+
+    if (options.tools && options.tools.length > 0) {
+      assertUniqueToolNames(options.tools);
+    }
+
+    const callerSignal = options.options?.signal ?? options.options?.fetchOptions?.signal;
+    if (callerSignal) {
+      if (callerSignal.aborted) {
+        this.abortController.abort(callerSignal.reason);
+      } else {
+        const onCallerAbort = () => {
+          this.abortController.abort(callerSignal.reason);
+        };
+        callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+        this.callerAbortCleanup = () => {
+          callerSignal.removeEventListener('abort', onCallerAbort);
+        };
+      }
+    }
 
     const approvedSet = new Set(options.approveToolCalls ?? []);
     const rejectedMap = normalizeRejectedToolCalls(options.rejectToolCalls);
@@ -653,14 +708,34 @@ export class ModelResult<
    *
    * @param response - The API response to save
    */
+  private cleanupCallerAbort(): void {
+    this.callerAbortCleanup?.();
+    this.callerAbortCleanup = null;
+  }
+
+  private hasDynamicToolChoice(): boolean {
+    return typeof (this.options.request as Record<string, unknown>)['toolChoice'] === 'function';
+  }
+
+  private consumeForcedToolChoiceIfNeeded(target: ResponsesRequest): void {
+    if (!this.hasDynamicToolChoice() && isForcedToolChoice(target.toolChoice)) {
+      this.consumedForcedToolChoice = true;
+      delete target.toolChoice;
+    }
+  }
+
   private async saveResponseToState(
-    response: OpenResponsesResult
+    response: OpenResponsesResult,
+    dropToolCalls = false,
   ): Promise<void> {
     if (!this.stateAccessor || !this.currentState) return;
 
-    const outputItems = Array.isArray(response.output)
+    const rawItems = Array.isArray(response.output)
       ? response.output
       : [response.output];
+    const outputItems = dropToolCalls
+      ? rawItems.filter((item) => !(hasTypeProperty(item) && item.type === 'function_call'))
+      : rawItems;
 
     await this.saveStateSafely({
       messages: appendToMessages(
@@ -737,8 +812,11 @@ export class ModelResult<
     const stopWhen = this.options.stopWhen ?? stepCountIs(DEFAULT_MAX_STEPS);
 
     const stopConditions = Array.isArray(stopWhen)
-      ? stopWhen
+      ? [...stopWhen]
       : [stopWhen];
+    if (this.doomLoopStopped) {
+      return true;
+    }
 
     return isStopConditionMet({
       stopConditions,
@@ -815,6 +893,7 @@ export class ModelResult<
       const tool = this.options.tools?.find(t => t.function.name === tc.name);
       if (!tool) {
         const msg = en.toolNotFoundInToolDefinitions(String(tc.name));
+        this.recordDoomLoopCall(tc as ParsedToolCall<Tool>, tc.arguments, true);
         this.broadcastToolResult(tc.id, { error: msg } as InferToolOutputsUnion<TTools>);
         return createRejectedResult(tc.id, String(tc.name), msg);
       }
@@ -824,6 +903,7 @@ export class ModelResult<
 
       if (typeof tc.arguments === 'string') {
         const msg = this.formatMalformedArgsError(String(tc.name), tc.arguments);
+        this.recordDoomLoopCall(tc as ParsedToolCall<Tool>, tc.arguments, true);
         this.broadcastToolResult(tc.id, { error: msg } as InferToolOutputsUnion<TTools>);
         return createRejectedResult(tc.id, String(tc.name), msg);
       }
@@ -837,9 +917,12 @@ export class ModelResult<
         onPreliminaryResult,
         this.contextStore ?? undefined,
         this.options.sharedContextSchema,
+        this.options.toolTimeoutMs,
+        this.options.hooks,
       );
 
       if (result.error) {
+        this.recordDoomLoopCall(tc as ParsedToolCall<Tool>, result.executedArgs, true);
         this.broadcastToolResult(
           tc.id,
           { error: result.error.message } as InferToolOutputsUnion<TTools>,
@@ -847,22 +930,24 @@ export class ModelResult<
         );
         return createRejectedResult(tc.id, String(tc.name), result.error.message);
       }
+      this.recordDoomLoopCall(tc as ParsedToolCall<Tool>, result.executedArgs, false);
       this.broadcastToolResult(
         tc.id,
         result.result as InferToolOutputsUnion<TTools>,
         preliminaryResultsForCall.length > 0 ? preliminaryResultsForCall : undefined,
       );
+      const wireOutput = getToolResultWireOutput(result);
       const outputItem: FunctionCallOutputItem = {
         type: 'function_call_output' as const,
         id: `output_${tc.id}`,
         callId: tc.id,
-        output: result.result === undefined ? 'null' : JSON.stringify(result.result),
+        output: wireOutput === undefined ? 'null' : JSON.stringify(wireOutput),
       };
       this.emitCallOutputEvent(outputItem);
       return createUnsentResult(
         tc.id,
         String(tc.name),
-        result.result === undefined ? null : result.result,
+        wireOutput === undefined ? null : wireOutput,
       );
     });
 
@@ -1018,10 +1103,64 @@ export class ModelResult<
    * @param turnContext - The current turn context
    * @returns Array of function call outputs formatted for the API
    */
+  private recordDoomLoopCall(
+    toolCall: ParsedToolCall<Tool>,
+    argsOverride?: unknown,
+    isError = false,
+  ): void {
+    if (!this.doomLoopDetector) {
+      return;
+    }
+    const outcome = this.doomLoopDetector.record(
+      String(toolCall.name),
+      argsOverride !== undefined ? argsOverride : toolCall.arguments,
+      isError,
+    );
+    if (outcome.shouldBreak) {
+      this.doomLoopStopped = true;
+    }
+  }
+
+  private async emitPostModelCallSafely(turnNumber: number, response: unknown): Promise<void> {
+    if (!this.options.hooks) {
+      return;
+    }
+    if (turnNumber === 0) {
+      if (this.emittedInitialPostModelCall) {
+        return;
+      }
+      this.emittedInitialPostModelCall = true;
+    }
+    try {
+      await this.options.hooks.emitPostModelCall(
+        turnNumber,
+        response,
+        this.abortController.signal,
+      );
+    } catch (postErr) {
+      void postErr;
+    }
+  }
+
+  private async emitToollessPostModelCall(): Promise<void> {
+    if (!this.options.hooks || this.emittedInitialPostModelCall) {
+      return;
+    }
+    try {
+      const response = await this.getInitialResponse();
+      await this.emitPostModelCallSafely(0, response);
+    } catch (postErr) {
+      void postErr;
+    }
+  }
+
   private async executeToolRound(
     toolCalls: ParsedToolCall<Tool>[],
     turnContext: TurnContext
-  ): Promise<FunctionCallOutputItem[]> {
+  ): Promise<{
+    toolResults: FunctionCallOutputItem[];
+    succeededToolCalls: ParsedToolCall<Tool>[];
+  }> {
     const toolCallPromises = toolCalls.map(async (toolCall) => {
       const tool = this.options.tools?.find((t) => t.function.name === toolCall.name);
       if (!tool) {
@@ -1063,7 +1202,16 @@ export class ModelResult<
       const preliminaryResultsForCall: InferToolEventsUnion<TTools>[] = [];
       const onPreliminaryResult = this.buildPreliminaryHandler(preliminaryResultsForCall);
 
-      const result = await executeTool(tool, toolCall, turnContext, onPreliminaryResult, this.contextStore ?? undefined, this.options.sharedContextSchema);
+      const result = await executeTool(
+        tool,
+        toolCall,
+        turnContext,
+        onPreliminaryResult,
+        this.contextStore ?? undefined,
+        this.options.sharedContextSchema,
+        this.options.toolTimeoutMs,
+        this.options.hooks,
+      );
 
       return {
         type: 'execution' as const,
@@ -1076,6 +1224,7 @@ export class ModelResult<
 
     const settledResults = await Promise.allSettled(toolCallPromises);
     const toolResults: FunctionCallOutputItem[] = [];
+    const succeededToolCalls: ParsedToolCall<Tool>[] = [];
 
     for (let i = 0; i < settledResults.length; i++) {
       const settled = settledResults[i];
@@ -1083,6 +1232,7 @@ export class ModelResult<
       if (!settled || !originalToolCall) continue;
 
       if (settled.status === 'rejected') {
+        this.recordDoomLoopCall(originalToolCall, originalToolCall.arguments, true);
         const errorMessage = settled.reason instanceof Error
           ? settled.reason.message
           : String(settled.reason);
@@ -1108,6 +1258,7 @@ export class ModelResult<
       if (!value) continue;
 
       if (value.type === 'parse_error') {
+        this.recordDoomLoopCall(originalToolCall, originalToolCall.arguments, true);
         toolResults.push(value.output);
         this.turnBroadcaster?.push({
           type: 'tool.call_output' as const,
@@ -1117,6 +1268,11 @@ export class ModelResult<
         continue;
       }
 
+      this.recordDoomLoopCall(
+        originalToolCall,
+        value.result.executedArgs,
+        Boolean(value.result.error),
+      );
       const toolResult = (value.result.error
         ? { error: value.result.error.message }
         : value.result.result) as InferToolOutputsUnion<TTools>;
@@ -1126,13 +1282,18 @@ export class ModelResult<
         value.preliminaryResultsForCall.length > 0 ? value.preliminaryResultsForCall : undefined
       );
 
+      if (!value.result.error) {
+        succeededToolCalls.push(value.toolCall);
+      }
+
+      const wireOutput = getToolResultWireOutput(value.result);
       const executedOutput: FunctionCallOutputItem = {
         type: 'function_call_output' as const,
         id: `output_${value.toolCall.id}`,
         callId: value.toolCall.id,
         output: value.result.error
           ? JSON.stringify({ error: value.result.error.message })
-          : (value.result.result === undefined ? 'null' : JSON.stringify(value.result.result)),
+          : (wireOutput === undefined ? 'null' : JSON.stringify(wireOutput)),
       };
       toolResults.push(executedOutput);
       this.turnBroadcaster?.push({
@@ -1142,7 +1303,7 @@ export class ModelResult<
       } satisfies ToolCallOutputEvent);
     }
 
-    return toolResults;
+    return { toolResults, succeededToolCalls };
   }
 
   /**
@@ -1162,6 +1323,9 @@ export class ModelResult<
         stream: preservedStream ?? true,
         ...(preservedInput !== undefined && { input: preservedInput }),
       };
+      if (this.consumedForcedToolChoice) {
+        this.consumeForcedToolChoiceIfNeeded(this.resolvedRequest);
+      }
     }
   }
 
@@ -1223,6 +1387,7 @@ export class ModelResult<
       ...this.resolvedRequest,
       input: newInput,
     };
+    this.consumeForcedToolChoiceIfNeeded(this.resolvedRequest);
 
     const newRequest: ResponsesRequest = {
       ...this.resolvedRequest,
@@ -1306,7 +1471,7 @@ export class ModelResult<
     }
     // Already resolved, extract non-function fields
     // Filter out stopWhen and state-related fields that aren't part of the API request
-    const { stopWhen: _, state: _s, requireApproval: _r, approveToolCalls: _a, rejectToolCalls: _rj, toolOutputs: _to, context: _c, ...rest } = this.options.request;
+    const { stopWhen: _, state: _s, requireApproval: _r, approveToolCalls: _a, rejectToolCalls: _rj, toolOutputs: _to, context: _c, toolTimeoutMs: _tt, hooks: _h, doomLoop: _dl, ...rest } = this.options.request as Record<string, unknown>;
     return rest as ResolvedCallModelInput;
   }
 
@@ -1421,6 +1586,18 @@ export class ModelResult<
 
       // Resolve any async functions first
       let baseRequest = await this.resolveRequestForContext(initialContext);
+      if (this.options.hooks && baseRequest.input !== undefined) {
+        const promptDecision = await this.options.hooks.emitUserPromptSubmit(
+          baseRequest.input,
+          this.abortController.signal,
+        );
+        if (promptDecision.action === 'deny') {
+          throw new Error(promptDecision.reason ?? en.rejectedByUser);
+        }
+        if (promptDecision.action === 'modify') {
+          baseRequest = { ...baseRequest, input: promptDecision.input as ResponsesRequest['input'] };
+        }
+      }
 
       // If we have state with existing messages, use those as input
       if (this.currentState && this.currentState.messages &&
@@ -1488,6 +1665,7 @@ export class ModelResult<
     const deferredManualCalls = [...(this.currentState.pendingToolOutputs ?? [])];
     const unsentResults = [...(this.currentState.unsentToolResults ?? [])];
     const processedCalls: ParsedToolCall<Tool>[] = [];
+    const succeededCalls: ParsedToolCall<Tool>[] = [];
 
     const turnContext = this.createTurnContext(this.allToolExecutionRounds.length + 1);
     await this.options.onTurnStart?.(turnContext);
@@ -1526,6 +1704,13 @@ export class ModelResult<
         onPreliminaryResult,
         this.contextStore ?? undefined,
         this.options.sharedContextSchema,
+        this.options.toolTimeoutMs,
+        this.options.hooks,
+      );
+      this.recordDoomLoopCall(
+        toolCall as ParsedToolCall<Tool>,
+        result.executedArgs,
+        Boolean(result.error),
       );
 
       if (result.error) {
@@ -1536,20 +1721,29 @@ export class ModelResult<
         );
         unsentResults.push(createRejectedResult(callId, String(toolCall.name), result.error.message));
       } else {
+        succeededCalls.push(toolCall as ParsedToolCall<Tool>);
         this.broadcastToolResult(
           callId,
           result.result as InferToolOutputsUnion<TTools>,
           preliminaryResultsForCall.length > 0 ? preliminaryResultsForCall : undefined,
         );
-        unsentResults.push(createUnsentResult(callId, String(toolCall.name), result.result));
+        const wireOutput = getToolResultWireOutput(result);
+        unsentResults.push(
+          createUnsentResult(
+            callId,
+            String(toolCall.name),
+            wireOutput === undefined ? null : wireOutput,
+          ),
+        );
       }
+      const wireOutput = getToolResultWireOutput(result);
       const outputItem: FunctionCallOutputItem = {
         type: 'function_call_output' as const,
         id: `output_${callId}`,
         callId,
         output: result.error
           ? JSON.stringify({ error: result.error.message })
-          : (result.result === undefined ? 'null' : JSON.stringify(result.result)),
+          : (wireOutput === undefined ? 'null' : JSON.stringify(wireOutput)),
       };
       this.emitCallOutputEvent(outputItem);
     }
@@ -1618,7 +1812,7 @@ export class ModelResult<
       return;
     }
 
-    await this.continueWithUnsentResults(processedCalls, turnContext);
+    await this.continueWithUnsentResults(processedCalls, succeededCalls, turnContext);
   }
 
   private async processToolOutputs(): Promise<void> {
@@ -1629,24 +1823,83 @@ export class ModelResult<
     const pendingCalls = this.currentState.pendingToolCalls ?? [];
     const unsentResults = [...(this.currentState.unsentToolResults ?? [])];
     const processedCalls: ParsedToolCall<Tool>[] = [];
+    const succeededCalls: ParsedToolCall<Tool>[] = [];
     const processedIds = new Set<string>();
 
     const turnContext = this.createTurnContext(this.allToolExecutionRounds.length + 1);
     await this.options.onTurnStart?.(turnContext);
     await this.refreshDynamicContext(turnContext);
 
-    for (const [callId, output] of Object.entries(this.providedToolOutputs)) {
+    for (const [callId, rawOutput] of Object.entries(this.providedToolOutputs)) {
       const toolCall = pendingCalls.find((tc) => tc.id === callId);
       if (!toolCall) continue;
       processedIds.add(callId);
       processedCalls.push(toolCall as ParsedToolCall<Tool>);
-      this.broadcastToolResult(callId, output as InferToolOutputsUnion<TTools>);
-      unsentResults.push(createUnsentResult(callId, String(toolCall.name), output));
+
+      const tool = this.options.tools?.find((t) => t.function.name === toolCall.name);
+      let validatedOutput: unknown = rawOutput;
+      let modelOutput: unknown = rawOutput;
+      let validationError: string | undefined;
+
+      if (tool?.function.outputSchema) {
+        const validation = z4.safeParse(tool.function.outputSchema, rawOutput);
+        if (!validation.success) {
+          validationError = en.toolValidationError(
+            String(toolCall.name),
+            JSON.stringify(
+              validation.error.issues.map((issue) => ({
+                path: issue.path.join('.'),
+                message: issue.message,
+              })),
+              null,
+              2,
+            ),
+          );
+        } else {
+          validatedOutput = validation.data;
+          modelOutput = validation.data;
+        }
+      }
+
+      if (!validationError && tool && typeof tool.function.toModelOutput === 'function') {
+        if (typeof toolCall.arguments === 'string') {
+          validationError = this.formatMalformedArgsError(String(toolCall.name), toolCall.arguments);
+        } else {
+          try {
+            const parsedInput = validateToolInput(tool.function.inputSchema, toolCall.arguments);
+            modelOutput = await resolveModelOutput(tool, parsedInput, validatedOutput);
+          } catch (error) {
+            validationError = error instanceof Error ? error.message : String(error);
+          }
+        }
+      }
+
+      if (validationError) {
+        this.broadcastToolResult(callId, { error: validationError } as InferToolOutputsUnion<TTools>);
+        unsentResults.push(createRejectedResult(callId, String(toolCall.name), validationError));
+        this.emitCallOutputEvent({
+          type: 'function_call_output' as const,
+          id: `output_${callId}`,
+          callId,
+          output: JSON.stringify({ error: validationError }),
+        });
+        continue;
+      }
+
+      succeededCalls.push(toolCall as ParsedToolCall<Tool>);
+      this.broadcastToolResult(callId, validatedOutput as InferToolOutputsUnion<TTools>);
+      unsentResults.push(
+        createUnsentResult(
+          callId,
+          String(toolCall.name),
+          modelOutput === undefined ? null : modelOutput,
+        ),
+      );
       this.emitCallOutputEvent({
         type: 'function_call_output' as const,
         id: `output_${callId}`,
         callId,
-        output: output === undefined ? 'null' : JSON.stringify(output),
+        output: modelOutput === undefined ? 'null' : JSON.stringify(modelOutput),
       });
     }
 
@@ -1674,11 +1927,12 @@ export class ModelResult<
       return;
     }
 
-    await this.continueWithUnsentResults(processedCalls, turnContext);
+    await this.continueWithUnsentResults(processedCalls, succeededCalls, turnContext);
   }
 
   private async continueWithUnsentResults(
     processedCalls: ParsedToolCall<Tool>[] = [],
+    succeededCalls: ParsedToolCall<Tool>[] = processedCalls,
     turnContext: TurnContext = this.createTurnContext(this.allToolExecutionRounds.length + 1),
   ): Promise<void> {
     if (!this.currentState || !this.stateAccessor) return;
@@ -1706,9 +1960,24 @@ export class ModelResult<
     };
 
     this.resolvedRequest = request;
+    this.consumeForcedToolChoiceIfNeeded(this.resolvedRequest);
 
-    if (processedCalls.length > 0) {
-      await this.applyNextTurnParams(processedCalls);
+    if (succeededCalls.length > 0) {
+      await this.applyNextTurnParams(succeededCalls);
+    }
+
+    if (this.doomLoopStopped) {
+      this.finalResponse = {
+        id: this.currentState.previousResponseId ?? this.currentState.id,
+        object: 'response',
+        createdAt: Math.floor(this.currentState.updatedAt / 1000),
+        model: this.resolvedRequest.model ?? '',
+        output: [],
+        outputText: this.currentState.partialResponse?.text ?? '',
+        status: 'completed',
+      } as unknown as OpenResponsesResult;
+      await this.markStateComplete();
+      return;
     }
 
     const requestToSend: ResponsesRequest = {
@@ -1763,117 +2032,152 @@ export class ModelResult<
     }
 
     this.toolExecutionPromise = (async () => {
-      await this.initStream();
+      try {
+        await this.initStream();
 
-      if (
-        (this.isResumingFromApproval || this.isResumingFromToolOutputs) &&
-        (this.currentState?.status === 'awaiting_approval' ||
-          this.currentState?.status === 'awaiting_tool_output')
-      ) {
-        return;
-      }
+        if (
+          (this.isResumingFromApproval || this.isResumingFromToolOutputs) &&
+          (this.currentState?.status === 'awaiting_approval' ||
+            this.currentState?.status === 'awaiting_tool_output' ||
+            (this.doomLoopStopped && this.finalResponse))
+        ) {
+          return;
+        }
 
-      let currentResponse = await this.getInitialResponse();
-
-      if (this.isResumingFromApproval || this.isResumingFromToolOutputs) {
-        await this.options.onTurnEnd?.(
-          this.createTurnContext(this.allToolExecutionRounds.length),
+        let currentResponse = await this.getInitialResponse();
+        await this.emitPostModelCallSafely(
+          this.allToolExecutionRounds.length,
           currentResponse,
         );
-      }
 
-      await this.saveResponseToState(currentResponse);
+        if (this.isResumingFromApproval || this.isResumingFromToolOutputs) {
+          await this.options.onTurnEnd?.(
+            this.createTurnContext(this.allToolExecutionRounds.length),
+            currentResponse,
+          );
+        }
 
-      const hasToolCalls = currentResponse.output.some(
-        (item) => hasTypeProperty(item) && item.type === 'function_call'
-      );
+        const hasToolCalls = currentResponse.output.some(
+          (item) => hasTypeProperty(item) && item.type === 'function_call'
+        );
 
-      if (!this.options.tools?.length || !hasToolCalls) {
-        this.finalResponse = currentResponse;
-        await this.markStateComplete();
-        return;
-      }
+        await this.saveResponseToState(
+          currentResponse,
+          currentResponse.status !== 'completed' && hasToolCalls,
+        );
 
-      const toolCalls = extractToolCallsFromResponse(currentResponse);
-
-      if (await this.handleApprovalCheck(toolCalls, 0, currentResponse)) {
-        return;
-      }
-
-      if (await this.handleManualToolCheck(toolCalls, 0, currentResponse)) {
-        return;
-      }
-
-      if (!this.hasExecutableToolCalls(toolCalls)) {
-        this.finalResponse = currentResponse;
-        await this.markStateComplete();
-        return;
-      }
-
-      let currentRound = this.allToolExecutionRounds.length;
-
-      while (true) {
-        if (this.abortController.signal.aborted) {
+        if (
+          !this.options.tools?.length ||
+          !hasToolCalls ||
+          currentResponse.status !== 'completed'
+        ) {
           this.finalResponse = currentResponse;
+          await this.markStateComplete();
           return;
         }
 
-        if (await this.checkForInterruption(currentResponse)) {
+        const toolCalls = extractToolCallsFromResponse(currentResponse);
+
+        if (await this.handleApprovalCheck(toolCalls, 0, currentResponse)) {
           return;
         }
 
-        if (await this.shouldStopExecution()) {
-          break;
-        }
-
-        const currentToolCalls = extractToolCallsFromResponse(currentResponse);
-        if (currentToolCalls.length === 0) {
-          break;
-        }
-
-        if (await this.handleApprovalCheck(currentToolCalls, currentRound + 1, currentResponse)) {
+        if (await this.handleManualToolCheck(toolCalls, 0, currentResponse)) {
           return;
         }
 
-        if (await this.handleManualToolCheck(currentToolCalls, currentRound + 1, currentResponse)) {
+        if (!this.hasExecutableToolCalls(toolCalls)) {
+          this.finalResponse = currentResponse;
+          await this.markStateComplete();
           return;
         }
 
-        if (!this.hasExecutableToolCalls(currentToolCalls)) {
-          break;
+        let currentRound = this.allToolExecutionRounds.length;
+
+        while (true) {
+          if (this.abortController.signal.aborted) {
+            this.finalResponse = currentResponse;
+            return;
+          }
+
+          if (currentResponse.status !== 'completed') {
+            break;
+          }
+
+          if (await this.checkForInterruption(currentResponse)) {
+            return;
+          }
+
+          if (await this.shouldStopExecution()) {
+            break;
+          }
+
+          const currentToolCalls = extractToolCallsFromResponse(currentResponse);
+          if (currentToolCalls.length === 0) {
+            break;
+          }
+
+          if (await this.handleApprovalCheck(currentToolCalls, currentRound + 1, currentResponse)) {
+            return;
+          }
+
+          if (await this.handleManualToolCheck(currentToolCalls, currentRound + 1, currentResponse)) {
+            return;
+          }
+
+          if (!this.hasExecutableToolCalls(currentToolCalls)) {
+            break;
+          }
+
+          const turnNumber = currentRound + 1;
+          const turnContext = this.createTurnContext(turnNumber);
+
+          await this.options.onTurnStart?.(turnContext);
+          await this.refreshDynamicContext(turnContext);
+          await this.resolveAsyncFunctionsForTurn(turnContext);
+
+          const { toolResults, succeededToolCalls } = await this.executeToolRound(
+            currentToolCalls,
+            turnContext,
+          );
+
+          this.allToolExecutionRounds.push({
+            round: currentRound,
+            toolCalls: currentToolCalls,
+            response: currentResponse,
+            toolResults,
+          });
+
+          await this.saveToolResultsToState(toolResults);
+          await this.applyNextTurnParams(succeededToolCalls);
+
+          if (this.doomLoopStopped) {
+            await this.options.onTurnEnd?.(turnContext, currentResponse);
+            break;
+          }
+
+          currentResponse = await this.makeFollowupRequest(currentResponse, toolResults, turnNumber);
+          await this.emitPostModelCallSafely(turnNumber, currentResponse);
+
+          await this.options.onTurnEnd?.(turnContext, currentResponse);
+          const followupHasToolCalls = currentResponse.output.some(
+            (item) => hasTypeProperty(item) && item.type === 'function_call',
+          );
+          await this.saveResponseToState(
+            currentResponse,
+            currentResponse.status !== 'completed' && followupHasToolCalls,
+          );
+
+          currentRound++;
         }
 
-        const turnNumber = currentRound + 1;
-        const turnContext = this.createTurnContext(turnNumber);
-
-        await this.options.onTurnStart?.(turnContext);
-        await this.refreshDynamicContext(turnContext);
-        await this.resolveAsyncFunctionsForTurn(turnContext);
-
-        const toolResults = await this.executeToolRound(currentToolCalls, turnContext);
-
-        this.allToolExecutionRounds.push({
-          round: currentRound,
-          toolCalls: currentToolCalls,
-          response: currentResponse,
-          toolResults,
-        });
-
-        await this.saveToolResultsToState(toolResults);
-        await this.applyNextTurnParams(currentToolCalls);
-
-        currentResponse = await this.makeFollowupRequest(currentResponse, toolResults, turnNumber);
-
-        await this.options.onTurnEnd?.(turnContext, currentResponse);
-        await this.saveResponseToState(currentResponse);
-
-        currentRound++;
+        // Validate and finalize
+        this.validateFinalResponse(currentResponse);
+        this.finalResponse = currentResponse;
+        await this.markStateComplete();
+      } finally {
+        this.cleanupCallerAbort();
       }
-
-      // Validate and finalize
-      this.validateFinalResponse(currentResponse);
-      this.finalResponse = currentResponse;
-      await this.markStateComplete();
     })();
 
     return this.toolExecutionPromise;
@@ -1936,33 +2240,40 @@ export class ModelResult<
       if (this.options.tools?.length) {
         this.ensureTurnBroadcaster();
       }
-      await this.initStream();
+      try {
+        await this.initStream();
 
-      const pausedWithoutStream =
-        !this.reusableStream &&
-        !this.finalResponse &&
-        (this.currentState?.status === 'awaiting_approval' ||
-          this.currentState?.status === 'awaiting_tool_output');
+        const pausedWithoutStream =
+          !this.reusableStream &&
+          !this.finalResponse &&
+          (this.currentState?.status === 'awaiting_approval' ||
+            this.currentState?.status === 'awaiting_tool_output');
 
-      if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
-        throw new Error(en.streamNotInitialized);
-      }
+        if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
+          throw new Error(en.streamNotInitialized);
+        }
 
-      if (!this.options.tools?.length) {
-        if (pausedWithoutStream) {
+        if (!this.options.tools?.length) {
+          if (pausedWithoutStream) {
+            return;
+          }
+          if (this.reusableStream) {
+            const consumer = this.reusableStream.createConsumer();
+            for await (const event of consumer) {
+              yield event;
+            }
+          } else if (this.finalResponse) {
+            for (const event of synthesizeStreamEventsFromResponse(this.finalResponse)) {
+              yield event;
+            }
+          }
+          await this.emitToollessPostModelCall();
           return;
         }
-        if (this.reusableStream) {
-          const consumer = this.reusableStream.createConsumer();
-          for await (const event of consumer) {
-            yield event;
-          }
-        } else if (this.finalResponse) {
-          for (const event of synthesizeStreamEventsFromResponse(this.finalResponse)) {
-            yield event;
-          }
+      } finally {
+        if (!this.options.tools?.length) {
+          this.cleanupCallerAbort();
         }
-        return;
       }
 
       const { consumer, executionPromise } = this.startTurnBroadcasterExecution();
@@ -1980,31 +2291,38 @@ export class ModelResult<
       if (this.options.tools?.length) {
         this.ensureTurnBroadcaster();
       }
-      await this.initStream();
+      try {
+        await this.initStream();
 
-      const pausedWithoutStream =
-        !this.reusableStream &&
-        !this.finalResponse &&
-        (this.currentState?.status === 'awaiting_approval' ||
-          this.currentState?.status === 'awaiting_tool_output');
+        const pausedWithoutStream =
+          !this.reusableStream &&
+          !this.finalResponse &&
+          (this.currentState?.status === 'awaiting_approval' ||
+            this.currentState?.status === 'awaiting_tool_output');
 
-      if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
-        throw new Error(en.streamNotInitialized);
-      }
+        if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
+          throw new Error(en.streamNotInitialized);
+        }
 
-      if (!this.options.tools?.length) {
-        if (pausedWithoutStream) {
+        if (!this.options.tools?.length) {
+          if (pausedWithoutStream) {
+            return;
+          }
+          if (this.reusableStream) {
+            yield* extractTextDeltas(this.reusableStream);
+          } else if (this.finalResponse) {
+            const text = extractTextFromResponse(this.finalResponse);
+            if (text) {
+              yield text;
+            }
+          }
+          await this.emitToollessPostModelCall();
           return;
         }
-        if (this.reusableStream) {
-          yield* extractTextDeltas(this.reusableStream);
-        } else if (this.finalResponse) {
-          const text = extractTextFromResponse(this.finalResponse);
-          if (text) {
-            yield text;
-          }
+      } finally {
+        if (!this.options.tools?.length) {
+          this.cleanupCallerAbort();
         }
-        return;
       }
 
       const { consumer, executionPromise } = this.startTurnBroadcasterExecution();
@@ -2024,30 +2342,37 @@ export class ModelResult<
       if (this.options.tools?.length) {
         this.ensureTurnBroadcaster();
       }
-      await this.initStream();
+      try {
+        await this.initStream();
 
-      const pausedWithoutStream =
-        !this.reusableStream &&
-        !this.finalResponse &&
-        (this.currentState?.status === 'awaiting_approval' ||
-          this.currentState?.status === 'awaiting_tool_output');
+        const pausedWithoutStream =
+          !this.reusableStream &&
+          !this.finalResponse &&
+          (this.currentState?.status === 'awaiting_approval' ||
+            this.currentState?.status === 'awaiting_tool_output');
 
-      if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
-        throw new Error(en.streamNotInitialized);
-      }
+        if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
+          throw new Error(en.streamNotInitialized);
+        }
 
-      if (!this.options.tools?.length) {
-        if (pausedWithoutStream) {
+        if (!this.options.tools?.length) {
+          if (pausedWithoutStream) {
+            return;
+          }
+          if (this.reusableStream) {
+            yield* buildItemsStream(this.reusableStream);
+          } else if (this.finalResponse) {
+            for (const item of this.finalResponse.output) {
+              yield item as StreamableOutputItem;
+            }
+          }
+          await this.emitToollessPostModelCall();
           return;
         }
-        if (this.reusableStream) {
-          yield* buildItemsStream(this.reusableStream);
-        } else if (this.finalResponse) {
-          for (const item of this.finalResponse.output) {
-            yield item as StreamableOutputItem;
-          }
+      } finally {
+        if (!this.options.tools?.length) {
+          this.cleanupCallerAbort();
         }
-        return;
       }
 
       const { consumer, executionPromise } = this.startTurnBroadcasterExecution();
@@ -2085,29 +2410,41 @@ export class ModelResult<
     OutputMessage | FunctionCallOutputItem | OutputFunctionCallItem
   > {
     return async function* (this: ModelResult<TTools>) {
-      await this.initStream();
+      try {
+        await this.initStream();
 
-      if (!this.reusableStream && !this.finalResponse) {
-        if (
-          this.currentState?.status === 'awaiting_approval' ||
-          this.currentState?.status === 'awaiting_tool_output'
-        ) {
+        if (!this.reusableStream && !this.finalResponse) {
+          if (
+            this.currentState?.status === 'awaiting_approval' ||
+            this.currentState?.status === 'awaiting_tool_output'
+          ) {
+            return;
+          }
+          throw new Error(en.streamNotInitialized);
+        }
+
+        if (!this.options.tools?.length) {
+          if (this.reusableStream) {
+            yield* buildResponsesMessageStream(this.reusableStream);
+          } else if (this.finalResponse) {
+            for (const item of this.finalResponse.output) {
+              if (isOutputMessage(item)) {
+                yield item;
+              }
+            }
+          }
+          await this.emitToollessPostModelCall();
           return;
         }
-        throw new Error(en.streamNotInitialized);
+      } finally {
+        if (!this.options.tools?.length) {
+          this.cleanupCallerAbort();
+        }
       }
-
       let yieldedInitialMessage = false;
       if (this.reusableStream) {
         yield* buildResponsesMessageStream(this.reusableStream);
         yieldedInitialMessage = true;
-      } else if (this.finalResponse && !this.options.tools?.length) {
-        for (const item of this.finalResponse.output) {
-          if (isOutputMessage(item)) {
-            yield item;
-          }
-        }
-        return;
       }
 
       await this.executeToolsIfNeeded();
@@ -2131,7 +2468,12 @@ export class ModelResult<
         }
       }
 
-      if (this.finalResponse && (this.allToolExecutionRounds.length > 0 || !yieldedInitialMessage)) {
+      const lastRoundResponse = this.allToolExecutionRounds[this.allToolExecutionRounds.length - 1]?.response;
+      if (
+        this.finalResponse &&
+        this.finalResponse !== lastRoundResponse &&
+        (this.allToolExecutionRounds.length > 0 || !yieldedInitialMessage)
+      ) {
         const hasMessage = this.finalResponse.output.some(
           (item: unknown) => hasTypeProperty(item) && item.type === 'message',
         );
@@ -2147,36 +2489,43 @@ export class ModelResult<
       if (this.options.tools?.length) {
         this.ensureTurnBroadcaster();
       }
-      await this.initStream();
+      try {
+        await this.initStream();
 
-      const pausedWithoutStream =
-        !this.reusableStream &&
-        !this.finalResponse &&
-        (this.currentState?.status === 'awaiting_approval' ||
-          this.currentState?.status === 'awaiting_tool_output');
+        const pausedWithoutStream =
+          !this.reusableStream &&
+          !this.finalResponse &&
+          (this.currentState?.status === 'awaiting_approval' ||
+            this.currentState?.status === 'awaiting_tool_output');
 
-      if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
-        throw new Error(en.streamNotInitialized);
-      }
-
-      if (!this.options.tools?.length) {
-        if (pausedWithoutStream) {
-          return;
+        if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
+          throw new Error(en.streamNotInitialized);
         }
-        if (this.reusableStream) {
-          yield* extractReasoningDeltas(this.reusableStream);
-        } else if (this.finalResponse) {
-          for (const item of this.finalResponse.output) {
-            if (isReasoningOutputItem(item) && item.summary) {
-              for (const part of item.summary) {
-                if (part.type === 'summary_text' && part.text) {
-                  yield part.text;
+
+        if (!this.options.tools?.length) {
+          if (pausedWithoutStream) {
+            return;
+          }
+          if (this.reusableStream) {
+            yield* extractReasoningDeltas(this.reusableStream);
+          } else if (this.finalResponse) {
+            for (const item of this.finalResponse.output) {
+              if (isReasoningOutputItem(item) && item.summary) {
+                for (const part of item.summary) {
+                  if (part.type === 'summary_text' && part.text) {
+                    yield part.text;
+                  }
                 }
               }
             }
           }
+          await this.emitToollessPostModelCall();
+          return;
         }
-        return;
+      } finally {
+        if (!this.options.tools?.length) {
+          this.cleanupCallerAbort();
+        }
       }
 
       const { consumer, executionPromise } = this.startTurnBroadcasterExecution();
@@ -2196,34 +2545,41 @@ export class ModelResult<
       if (this.options.tools?.length) {
         this.ensureTurnBroadcaster();
       }
-      await this.initStream();
+      try {
+        await this.initStream();
 
-      const pausedWithoutStream =
-        !this.reusableStream &&
-        !this.finalResponse &&
-        (this.currentState?.status === 'awaiting_approval' ||
-          this.currentState?.status === 'awaiting_tool_output');
+        const pausedWithoutStream =
+          !this.reusableStream &&
+          !this.finalResponse &&
+          (this.currentState?.status === 'awaiting_approval' ||
+            this.currentState?.status === 'awaiting_tool_output');
 
-      if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
-        throw new Error(en.streamNotInitialized);
-      }
-
-      if (!this.options.tools?.length) {
-        if (pausedWithoutStream) {
-          return;
+        if (!this.reusableStream && !this.finalResponse && !pausedWithoutStream) {
+          throw new Error(en.streamNotInitialized);
         }
-        if (this.reusableStream) {
-          for await (const delta of extractToolDeltas(this.reusableStream)) {
-            yield { type: 'delta' as const, content: delta };
+
+        if (!this.options.tools?.length) {
+          if (pausedWithoutStream) {
+            return;
           }
-        } else if (this.finalResponse) {
-          for (const item of this.finalResponse.output) {
-            if (isFunctionCallItem(item) && item.arguments) {
-              yield { type: 'delta' as const, content: item.arguments };
+          if (this.reusableStream) {
+            for await (const delta of extractToolDeltas(this.reusableStream)) {
+              yield { type: 'delta' as const, content: delta };
+            }
+          } else if (this.finalResponse) {
+            for (const item of this.finalResponse.output) {
+              if (isFunctionCallItem(item) && item.arguments) {
+                yield { type: 'delta' as const, content: item.arguments };
+              }
             }
           }
+          await this.emitToollessPostModelCall();
+          return;
         }
-        return;
+      } finally {
+        if (!this.options.tools?.length) {
+          this.cleanupCallerAbort();
+        }
       }
 
       const { consumer, executionPromise } = this.startTurnBroadcasterExecution();
@@ -2247,42 +2603,63 @@ export class ModelResult<
   }
 
   async getToolCalls(): Promise<ParsedToolCall<TTools[number]>[]> {
-    await this.initStream();
-
-    if (this.finalResponse) {
-      return extractToolCallsFromResponse(this.finalResponse) as ParsedToolCall<TTools[number]>[];
-    }
-
-    if (!this.reusableStream) {
-      if (this.currentState?.pendingToolCalls) {
-        return this.currentState.pendingToolCalls;
-      }
-      throw new Error(en.streamNotInitialized);
-    }
-
-    const completedResponse = await consumeStreamForCompletion(this.reusableStream);
-    return extractToolCallsFromResponse(completedResponse) as ParsedToolCall<TTools[number]>[];
-  }
-
-  getToolCallsStream(): AsyncIterableIterator<ParsedToolCall<TTools[number]>> {
-    return async function* (this: ModelResult<TTools>) {
+    try {
       await this.initStream();
 
-      if (!this.reusableStream && !this.finalResponse) {
-        if (
-          this.currentState?.status === 'awaiting_approval' ||
-          this.currentState?.status === 'awaiting_tool_output'
-        ) {
-          return;
+      if (this.finalResponse) {
+        if (!this.options.tools?.length) {
+          await this.emitToollessPostModelCall();
+        }
+        return extractToolCallsFromResponse(this.finalResponse) as ParsedToolCall<TTools[number]>[];
+      }
+
+      if (!this.reusableStream) {
+        if (this.currentState?.pendingToolCalls) {
+          return this.currentState.pendingToolCalls;
         }
         throw new Error(en.streamNotInitialized);
       }
 
-      if (this.reusableStream) {
-        yield* buildToolCallStream(this.reusableStream) as AsyncIterableIterator<ParsedToolCall<TTools[number]>>;
-      } else if (this.finalResponse) {
-        for (const tc of extractToolCallsFromResponse(this.finalResponse)) {
-          yield tc as ParsedToolCall<TTools[number]>;
+      const completedResponse = await consumeStreamForCompletion(this.reusableStream);
+      if (!this.options.tools?.length) {
+        await this.emitPostModelCallSafely(0, completedResponse);
+      }
+      return extractToolCallsFromResponse(completedResponse) as ParsedToolCall<TTools[number]>[];
+    } finally {
+      if (!this.options.tools?.length) {
+        this.cleanupCallerAbort();
+      }
+    }
+  }
+
+  getToolCallsStream(): AsyncIterableIterator<ParsedToolCall<TTools[number]>> {
+    return async function* (this: ModelResult<TTools>) {
+      try {
+        await this.initStream();
+
+        if (!this.reusableStream && !this.finalResponse) {
+          if (
+            this.currentState?.status === 'awaiting_approval' ||
+            this.currentState?.status === 'awaiting_tool_output'
+          ) {
+            return;
+          }
+          throw new Error(en.streamNotInitialized);
+        }
+
+        if (this.reusableStream) {
+          yield* buildToolCallStream(this.reusableStream) as AsyncIterableIterator<ParsedToolCall<TTools[number]>>;
+        } else if (this.finalResponse) {
+          for (const tc of extractToolCallsFromResponse(this.finalResponse)) {
+            yield tc as ParsedToolCall<TTools[number]>;
+          }
+        }
+        if (!this.options.tools?.length) {
+          await this.emitToollessPostModelCall();
+        }
+      } finally {
+        if (!this.options.tools?.length) {
+          this.cleanupCallerAbort();
         }
       }
     }.call(this);
@@ -2353,6 +2730,7 @@ export class ModelResult<
     if (!this.abortController.signal.aborted) {
       this.abortController.abort(new DOMException(en.operationAborted, 'AbortError'));
     }
+    this.cleanupCallerAbort();
     if (this.reusableStream) {
       await this.reusableStream.cancel();
     }

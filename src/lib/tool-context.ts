@@ -105,10 +105,12 @@ function getSchemaShape(schema: $ZodObject<$ZodShape>): $ZodShape {
   return schema._zod.def.shape;
 }
 
-function validatePartialAgainstSchema(
+function applyValidatedPartialUpdate(
+  store: ToolContextStore,
+  toolName: string,
   partial: Record<string, unknown>,
   schema: $ZodObject<$ZodShape>,
-): Record<string, unknown> {
+): void {
   const shape = getSchemaShape(schema);
   const schemaKeys = new Set(Object.keys(shape));
   const filteredPartial: Record<string, unknown> = {};
@@ -118,24 +120,10 @@ function validatePartialAgainstSchema(
     }
   }
 
-  const partialFn = (schema as unknown as { partial?: () => $ZodObject<$ZodShape> }).partial;
-  if (typeof partialFn === 'function') {
-    const parsed = z4.parse(partialFn.call(schema), filteredPartial) as Record<string, unknown>;
-    const result: Record<string, unknown> = {};
-    for (const key of Object.keys(filteredPartial)) {
-      result[key] = parsed[key];
-    }
-    return result;
-  }
-
-  for (const [key, value] of Object.entries(filteredPartial)) {
-    const keySchema = shape[key];
-    if (keySchema) {
-      filteredPartial[key] = z4.parse(keySchema, value);
-    }
-  }
-
-  return filteredPartial;
+  const existing = store.getToolContext(toolName);
+  const merged = { ...existing, ...filteredPartial };
+  z4.parse(schema, merged);
+  store.mergeToolContext(toolName, filteredPartial);
 }
 
 /**
@@ -184,8 +172,12 @@ export function buildToolExecuteContext<
       if (!store || !schema) {
         return;
       }
-      const filteredPartial = validatePartialAgainstSchema(partial as Record<string, unknown>, schema);
-      store.mergeToolContext(toolName, filteredPartial);
+      applyValidatedPartialUpdate(
+        store,
+        toolName,
+        partial as Record<string, unknown>,
+        schema,
+      );
     },
 
     get shared(): Readonly<TShared> {
@@ -197,8 +189,12 @@ export function buildToolExecuteContext<
       if (!store || !sharedSchema) {
         return;
       }
-      const filteredPartial = validatePartialAgainstSchema(partial as Record<string, unknown>, sharedSchema);
-      store.mergeToolContext(SHARED_CONTEXT_KEY, filteredPartial);
+      applyValidatedPartialUpdate(
+        store,
+        SHARED_CONTEXT_KEY,
+        partial as Record<string, unknown>,
+        sharedSchema,
+      );
     },
   };
 

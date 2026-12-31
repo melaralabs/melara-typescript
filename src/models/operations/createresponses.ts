@@ -1,6 +1,7 @@
 import { en } from "../../locales/en.js";
 import * as z from "zod/v4";
 import { EventStream } from "../../lib/event-streams.js";
+import { getResponseAbortSignal } from "../../lib/sdks.js";
 import { remap as remap$ } from "../../lib/primitives.js";
 import { safeParse } from "../../lib/schemas.js";
 import { Result as SafeParseResult } from "../../types/fp.js";
@@ -114,6 +115,7 @@ export function createResponsesResponseSchema(
     models.OpenResponsesResult$inboundSchema,
     z.custom<ReadableStream<Uint8Array>>(x => x instanceof ReadableStream)
       .transform(stream => {
+        const signal = httpMeta ? getResponseAbortSignal(httpMeta.response) : undefined;
         return new EventStream(stream, rawEvent => {
           if (rawEvent.data === "[DONE]") return { done: true, value: undefined };
           const decoded = safeParse(
@@ -168,7 +170,7 @@ export function createResponsesResponseSchema(
               decoded.ok ? { ...rawEvent, data: decoded.value } : rawEvent,
             )?.data,
           };
-        });
+        }, signal ? { signal } : undefined);
       }),
   ]);
 }

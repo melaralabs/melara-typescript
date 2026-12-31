@@ -11,6 +11,8 @@ import type {
 } from './tool-types.js';
 
 import * as z4 from 'zod/v4';
+import type { HooksManager } from './hooks-manager.js';
+import { combineSignals } from './primitives.js';
 import { hasExecuteFunction, isGeneratorTool, isRegularExecuteTool } from './tool-types.js';
 import { type ToolContextStore, buildToolExecuteContext } from './tool-context.js';
 
@@ -102,7 +104,7 @@ export function convertToolsToAPIFormat(tools: readonly Tool[]): APITool[] {
     type: 'function' as const,
     name: tool.function.name,
     description: tool.function.description || null,
-    strict: null,
+    strict: tool.function.strict ?? null,
     parameters: convertZodToJsonSchema(tool.function.inputSchema),
   }));
 }
@@ -160,6 +162,218 @@ function buildExecuteCtx(
   );
 }
 
+export function assertUniqueToolNames(tools: readonly Tool[]): void {
+  const seen = new Set<string>();
+  for (const tool of tools) {
+    const name = tool.function.name;
+    if (seen.has(name)) {
+      throw new Error(en.duplicateToolName(name));
+    }
+    seen.add(name);
+  }
+}
+
+export async function resolveModelOutput(
+  tool: Tool,
+  validatedInput: unknown,
+  output: unknown,
+): Promise<unknown> {
+  if (typeof tool.function.toModelOutput === 'function') {
+    return await Promise.resolve(
+      tool.function.toModelOutput({
+        input: validatedInput as Record<string, unknown>,
+        output,
+      }),
+    );
+  }
+  return output;
+}
+
+export function getToolResultWireOutput(
+  result: ToolExecutionResult<Tool>,
+): unknown {
+  return 'modelOutput' in result ? result.modelOutput : result.result;
+}
+
+function createAbortError(
+  toolName: string,
+  timeoutMs: number | undefined,
+  timedOut: boolean,
+): Error {
+  return new Error(
+    timedOut && timeoutMs != null
+      ? en.toolTimedOut(toolName, timeoutMs)
+      : en.toolAborted(toolName),
+  );
+}
+
+const MAX_TIMER_MS = 2_147_483_647;
+
+async function runWithAbortAndTimeout<T>(
+  toolName: string,
+  baseSignal: AbortSignal | undefined,
+  timeoutMs: number | undefined,
+  run: (signal: AbortSignal | undefined) => Promise<T>,
+): Promise<T> {
+  const hasTimeout =
+    timeoutMs != null && Number.isFinite(timeoutMs) && timeoutMs > 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  let timeoutController: AbortController | undefined;
+
+  if (baseSignal?.aborted) {
+    throw createAbortError(toolName, timeoutMs, false);
+  }
+
+  let effectiveSignal = baseSignal;
+  if (hasTimeout) {
+    timeoutController = new AbortController();
+    effectiveSignal = combineSignals(baseSignal, timeoutController.signal)
+      ?? timeoutController.signal;
+  }
+
+  let onAbort: (() => void) | undefined;
+  const abortPromise = effectiveSignal
+    ? new Promise<never>((_, reject) => {
+        onAbort = () => {
+          reject(createAbortError(toolName, timeoutMs, timedOut));
+        };
+        if (effectiveSignal.aborted) {
+          onAbort();
+          return;
+        }
+        effectiveSignal.addEventListener('abort', onAbort, { once: true });
+      })
+    : undefined;
+
+  if (hasTimeout && timeoutController) {
+    const scheduleTimeout = (remaining: number) => {
+      const delay = Math.min(remaining, MAX_TIMER_MS);
+      timer = setTimeout(() => {
+        const left = remaining - delay;
+        if (left > 0) {
+          scheduleTimeout(left);
+          return;
+        }
+        timedOut = true;
+        timeoutController.abort(new DOMException(en.toolTimedOut(toolName, timeoutMs), 'TimeoutError'));
+      }, delay);
+    };
+    scheduleTimeout(timeoutMs);
+  }
+
+  try {
+    const work = run(effectiveSignal);
+    if (abortPromise) {
+      // Suppress secondary rejections after the abort or timeout branch wins the race.
+      work.catch(() => {});
+      return await Promise.race([work, abortPromise]);
+    }
+    return await work;
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+    if (effectiveSignal && onAbort) {
+      effectiveSignal.removeEventListener('abort', onAbort);
+    }
+  }
+}
+
+const ignoreRejection = (err: unknown): void => {
+  void err;
+};
+
+function hasSchemaTransform(schema: $ZodType, seen = new WeakSet<object>()): boolean {
+  if (!schema || typeof schema !== 'object' || seen.has(schema)) {
+    return false;
+  }
+  seen.add(schema);
+  const def = schema._zod?.def as unknown as Record<string, unknown> | undefined;
+  if (!def) {
+    return false;
+  }
+  const type = def['type'];
+  if (type === 'pipe' || type === 'transform') {
+    return true;
+  }
+  if (type === 'object' && def['shape'] && typeof def['shape'] === 'object') {
+    for (const child of Object.values(def['shape'] as Record<string, $ZodType>)) {
+      if (hasSchemaTransform(child, seen)) {
+        return true;
+      }
+    }
+  }
+  for (const key of ['innerType', 'element', 'left', 'right', 'in', 'out']) {
+    const nested = def[key];
+    if (nested && typeof nested === 'object' && hasSchemaTransform(nested as $ZodType, seen)) {
+      return true;
+    }
+  }
+  if (Array.isArray(def['options'])) {
+    for (const opt of def['options']) {
+      if (opt && typeof opt === 'object' && hasSchemaTransform(opt as $ZodType, seen)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function validateModifiedArgs(schema: $ZodObject<$ZodShape>, args: unknown): unknown {
+  if (!hasSchemaTransform(schema)) {
+    return validateToolInput(schema, args);
+  }
+  try {
+    return validateToolInput(schema, args);
+  } catch (err) {
+    if (typeof args !== 'object' || args === null || Array.isArray(args)) {
+      throw err;
+    }
+    const shape = (schema as unknown as { shape?: Record<string, $ZodType> }).shape;
+    if (!shape) {
+      throw err;
+    }
+    const rec = args as Record<string, unknown>;
+    const out: Record<string, unknown> = { ...rec };
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      const def = fieldSchema._zod?.def as unknown as Record<string, unknown> | undefined;
+      const isOptional = def?.['type'] === 'optional' || def?.['type'] === 'default';
+      if (!(key in rec) || rec[key] === undefined) {
+        if (!isOptional && !hasSchemaTransform(fieldSchema)) {
+          throw err;
+        }
+        continue;
+      }
+      if (!hasSchemaTransform(fieldSchema)) {
+        out[key] = validateToolInput(fieldSchema, rec[key]);
+      } else {
+        const pipeOut = def?.['out'] as $ZodType | undefined;
+        const pipeOutDef = pipeOut?._zod?.def as Record<string, unknown> | undefined;
+        if (pipeOut && pipeOutDef?.['type'] !== 'transform') {
+          out[key] = validateToolInput(pipeOut, rec[key]);
+        }
+      }
+    }
+    return out;
+  }
+}
+
+async function emitPostToolUseSafely(
+  hooks: HooksManager | undefined,
+  payload: { toolName: string; args: unknown; ok: boolean; result?: unknown; error?: Error | undefined },
+  signal?: AbortSignal,
+): Promise<void> {
+  if (!hooks) {
+    return;
+  }
+  try {
+    await hooks.emitPostToolUse(payload, signal);
+  } catch (postErr) {
+    void postErr;
+  }
+}
+
 /**
  * Execute a regular (non-generator) tool
  */
@@ -169,6 +383,8 @@ export async function executeRegularTool(
   context: TurnContext,
   contextStore?: ToolContextStore,
   sharedSchema?: $ZodObject<$ZodShape>,
+  timeoutMs?: number,
+  hooks?: HooksManager,
 ): Promise<ToolExecutionResult<Tool>> {
   if (!isRegularExecuteTool(tool)) {
     throw new Error(
@@ -176,37 +392,96 @@ export async function executeRegularTool(
     );
   }
 
+  let validatedInput: unknown;
+  let outcome:
+    | { ok: true; result: ToolExecutionResult<Tool> }
+    | { ok: false; error: Error; result: ToolExecutionResult<Tool> };
   try {
-    const validatedInput = validateToolInput(tool.function.inputSchema, toolCall.arguments);
-    const executeContext = buildExecuteCtx(tool, context, contextStore, sharedSchema);
+    validatedInput = validateToolInput(tool.function.inputSchema, toolCall.arguments);
+    if (hooks) {
+      const decision = await hooks.emitPreToolUse(toolCall.name, validatedInput, context.abortSignal);
+      if (decision.action === 'deny') {
+        const deniedError = new Error(decision.reason ?? en.rejectedByUser);
+        outcome = {
+          ok: false,
+          error: deniedError,
+          result: {
+            toolCallId: toolCall.id,
+            toolName: toolCall.name,
+            result: null,
+            executedArgs: validatedInput,
+            error: deniedError,
+          },
+        };
+        await emitPostToolUseSafely(
+          hooks,
+          { toolName: toolCall.name, args: validatedInput, ok: false, error: deniedError },
+          context.abortSignal,
+        );
+        return outcome.result;
+      }
+      if (decision.action === 'modify' && decision.args !== undefined) {
+        validatedInput = validateModifiedArgs(tool.function.inputSchema, decision.args);
+      }
+    }
+    const hasToModelOutput = typeof tool.function.toModelOutput === 'function';
 
-    // Execute tool with context
-    const result = await Promise.resolve(tool.function.execute(validatedInput, executeContext));
+    const finalOutput = await runWithAbortAndTimeout(
+      toolCall.name,
+      context.abortSignal,
+      timeoutMs,
+      async (signal) => {
+        const executeContext = buildExecuteCtx(
+          tool,
+          signal ? { ...context, abortSignal: signal } : context,
+          contextStore,
+          sharedSchema,
+        );
+        const result = await Promise.resolve(tool.function.execute(validatedInput as Record<string, unknown>, executeContext));
+        if (tool.function.outputSchema) {
+          return validateToolOutput(tool.function.outputSchema, result);
+        }
+        return result;
+      },
+    );
 
-    // Validate output if schema is provided
-    if (tool.function.outputSchema) {
-      const validatedOutput = validateToolOutput(tool.function.outputSchema, result);
+    const modelOutput = hasToModelOutput
+      ? await resolveModelOutput(tool, validatedInput, finalOutput)
+      : undefined;
 
-      return {
+    outcome = {
+      ok: true,
+      result: {
         toolCallId: toolCall.id,
         toolName: toolCall.name,
-        result: validatedOutput,
-      };
-    }
-
-    return {
-      toolCallId: toolCall.id,
-      toolName: toolCall.name,
-      result,
+        result: finalOutput,
+        executedArgs: validatedInput,
+        ...(hasToModelOutput ? { modelOutput } : {}),
+      },
     };
   } catch (error) {
-    return {
-      toolCallId: toolCall.id,
-      toolName: toolCall.name,
-      result: null,
-      error: error instanceof Error ? error : new Error(String(error)),
+    const err = error instanceof Error ? error : new Error(String(error));
+    outcome = {
+      ok: false,
+      error: err,
+      result: {
+        toolCallId: toolCall.id,
+        toolName: toolCall.name,
+        result: null,
+        executedArgs: validatedInput ?? toolCall.arguments,
+        error: err,
+      },
     };
   }
+
+  await emitPostToolUseSafely(
+    hooks,
+    outcome.ok
+      ? { toolName: toolCall.name, args: validatedInput, ok: true, result: outcome.result.result }
+      : { toolName: toolCall.name, args: validatedInput ?? toolCall.arguments, ok: false, error: outcome.error },
+    context.abortSignal,
+  );
+  return outcome.result;
 }
 
 /**
@@ -222,70 +497,156 @@ export async function executeGeneratorTool(
   onPreliminaryResult?: (toolCallId: string, result: unknown) => void,
   contextStore?: ToolContextStore,
   sharedSchema?: $ZodObject<$ZodShape>,
+  timeoutMs?: number,
+  hooks?: HooksManager,
 ): Promise<ToolExecutionResult<Tool>> {
   if (!isGeneratorTool(tool)) {
     throw new Error(en.toolIsNotAGeneratorTool(toolCall.name));
   }
 
+  let validatedInput: unknown;
+  let outcome:
+    | { ok: true; result: ToolExecutionResult<Tool> }
+    | { ok: false; error: Error; result: ToolExecutionResult<Tool> };
   try {
-    const validatedInput = validateToolInput(tool.function.inputSchema, toolCall.arguments);
-    const executeContext = buildExecuteCtx(tool, context, contextStore, sharedSchema);
-
-    const preliminaryResults: unknown[] = [];
-    let finalResult: unknown;
-    let hasFinalResult = false;
-
-    const iterator = tool.function.execute(validatedInput, executeContext);
-    let current = await iterator.next();
-    let pendingYield: { hasValue: boolean; value: unknown } = { hasValue: false, value: undefined };
-
-    while (!current.done) {
-      if (pendingYield.hasValue) {
-        const validatedPreliminary = validateToolOutput(tool.function.eventSchema, pendingYield.value);
-        preliminaryResults.push(validatedPreliminary);
-        if (onPreliminaryResult) {
-          onPreliminaryResult(toolCall.id, validatedPreliminary);
-        }
+    validatedInput = validateToolInput(tool.function.inputSchema, toolCall.arguments);
+    if (hooks) {
+      const decision = await hooks.emitPreToolUse(toolCall.name, validatedInput, context.abortSignal);
+      if (decision.action === 'deny') {
+        const deniedError = new Error(decision.reason ?? en.rejectedByUser);
+        await emitPostToolUseSafely(
+          hooks,
+          { toolName: toolCall.name, args: validatedInput, ok: false, error: deniedError },
+          context.abortSignal,
+        );
+        return {
+          toolCallId: toolCall.id,
+          toolName: toolCall.name,
+          result: null,
+          executedArgs: validatedInput,
+          error: deniedError,
+        };
       }
-      pendingYield = { hasValue: true, value: current.value };
-      current = await iterator.next();
-    }
-
-    if (current.value !== undefined) {
-      if (pendingYield.hasValue) {
-        const validatedPreliminary = validateToolOutput(tool.function.eventSchema, pendingYield.value);
-        preliminaryResults.push(validatedPreliminary);
-        if (onPreliminaryResult) {
-          onPreliminaryResult(toolCall.id, validatedPreliminary);
-        }
+      if (decision.action === 'modify' && decision.args !== undefined) {
+        validatedInput = validateModifiedArgs(tool.function.inputSchema, decision.args);
       }
-      finalResult = validateToolOutput(tool.function.outputSchema, current.value);
-      hasFinalResult = true;
-    } else if (pendingYield.hasValue) {
-      finalResult = validateToolOutput(tool.function.outputSchema, pendingYield.value);
-      hasFinalResult = true;
     }
+    const hasToModelOutput = typeof tool.function.toModelOutput === 'function';
 
-    if (!hasFinalResult) {
-      throw new Error(
-        en.generatorToolCompletedWithoutEmittingAnyValuesOrReturning(toolCall.name),
-      );
-    }
+    const { finalResult, preliminaryResults } = await runWithAbortAndTimeout(
+      toolCall.name,
+      context.abortSignal,
+      timeoutMs,
+      async (signal) => {
+        const executeContext = buildExecuteCtx(
+          tool,
+          signal ? { ...context, abortSignal: signal } : context,
+          contextStore,
+          sharedSchema,
+        );
 
-    return {
-      toolCallId: toolCall.id,
-      toolName: toolCall.name,
-      result: finalResult,
-      preliminaryResults,
+        const prelims: unknown[] = [];
+        let lastResult: unknown;
+        let hasFinalResult = false;
+        let activeIterator: AsyncGenerator<unknown> | undefined;
+        const onGeneratorAbort = () => {
+          void activeIterator?.return?.(undefined)?.catch(ignoreRejection);
+        };
+        signal?.addEventListener('abort', onGeneratorAbort, { once: true });
+
+        try {
+          activeIterator = tool.function.execute(validatedInput as Record<string, unknown>, executeContext);
+          if (signal?.aborted) {
+            onGeneratorAbort();
+            throw createAbortError(toolCall.name, timeoutMs, false);
+          }
+          let current = await activeIterator.next();
+          let pendingYield: { hasValue: boolean; value: unknown } = { hasValue: false, value: undefined };
+
+          while (!current.done) {
+            if (signal?.aborted) {
+              throw createAbortError(toolCall.name, timeoutMs, false);
+            }
+            if (pendingYield.hasValue) {
+              const validatedPreliminary = validateToolOutput(tool.function.eventSchema, pendingYield.value);
+              prelims.push(validatedPreliminary);
+              if (onPreliminaryResult && !signal?.aborted) {
+                onPreliminaryResult(toolCall.id, validatedPreliminary);
+              }
+            }
+            pendingYield = { hasValue: true, value: current.value };
+            current = await activeIterator.next();
+          }
+
+          if (signal?.aborted) {
+            throw createAbortError(toolCall.name, timeoutMs, false);
+          }
+          if (current.value !== undefined) {
+            if (pendingYield.hasValue) {
+              const validatedPreliminary = validateToolOutput(tool.function.eventSchema, pendingYield.value);
+              prelims.push(validatedPreliminary);
+              if (onPreliminaryResult && !signal?.aborted) {
+                onPreliminaryResult(toolCall.id, validatedPreliminary);
+              }
+            }
+            lastResult = validateToolOutput(tool.function.outputSchema, current.value);
+            hasFinalResult = true;
+          } else if (pendingYield.hasValue) {
+            lastResult = validateToolOutput(tool.function.outputSchema, pendingYield.value);
+            hasFinalResult = true;
+          }
+
+          if (!hasFinalResult) {
+            throw new Error(
+              en.generatorToolCompletedWithoutEmittingAnyValuesOrReturning(toolCall.name),
+            );
+          }
+
+          return { finalResult: lastResult, preliminaryResults: prelims };
+        } finally {
+          signal?.removeEventListener('abort', onGeneratorAbort);
+        }
+      },
+    );
+
+    const modelOutput = hasToModelOutput
+      ? await resolveModelOutput(tool, validatedInput, finalResult)
+      : undefined;
+
+    outcome = {
+      ok: true,
+      result: {
+        toolCallId: toolCall.id,
+        toolName: toolCall.name,
+        result: finalResult,
+        preliminaryResults,
+        executedArgs: validatedInput,
+        ...(hasToModelOutput ? { modelOutput } : {}),
+      },
     };
   } catch (error) {
-    return {
-      toolCallId: toolCall.id,
-      toolName: toolCall.name,
-      result: null,
-      error: error instanceof Error ? error : new Error(String(error)),
+    const err = error instanceof Error ? error : new Error(String(error));
+    outcome = {
+      ok: false,
+      error: err,
+      result: {
+        toolCallId: toolCall.id,
+        toolName: toolCall.name,
+        result: null,
+        executedArgs: validatedInput ?? toolCall.arguments,
+        error: err,
+      },
     };
   }
+
+  await emitPostToolUseSafely(
+    hooks,
+    outcome.ok
+      ? { toolName: toolCall.name, args: validatedInput, ok: true, result: outcome.result.result }
+      : { toolName: toolCall.name, args: validatedInput ?? toolCall.arguments, ok: false, error: outcome.error },
+    context.abortSignal,
+  );
+  return outcome.result;
 }
 
 /**
@@ -299,16 +660,18 @@ export async function executeTool(
   onPreliminaryResult?: (toolCallId: string, result: unknown) => void,
   contextStore?: ToolContextStore,
   sharedSchema?: $ZodObject<$ZodShape>,
+  timeoutMs?: number,
+  hooks?: HooksManager,
 ): Promise<ToolExecutionResult<Tool>> {
   if (!hasExecuteFunction(tool)) {
     throw new Error(en.toolHasNoExecuteFunctionUseManualToolExecution(toolCall.name));
   }
 
   if (isGeneratorTool(tool)) {
-    return executeGeneratorTool(tool, toolCall, context, onPreliminaryResult, contextStore, sharedSchema);
+    return executeGeneratorTool(tool, toolCall, context, onPreliminaryResult, contextStore, sharedSchema, timeoutMs, hooks);
   }
 
-  return executeRegularTool(tool, toolCall, context, contextStore, sharedSchema);
+  return executeRegularTool(tool, toolCall, context, contextStore, sharedSchema, timeoutMs, hooks);
 }
 
 /**

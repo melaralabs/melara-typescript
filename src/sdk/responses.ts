@@ -1,9 +1,12 @@
+import { en } from "../locales/en.js";
 import { responsesSend } from "../funcs/responsesSend.js";
-import { ClientSDK, RequestOptions } from "../lib/sdks.js";
+import { BaseResource, isPlainObject } from "../lib/sdk-request.js";
+import type { RequestOptions } from "../lib/sdks.js";
+import { InvalidRequestError } from "../models/errors/httpclienterrors.js";
 import * as operations from "../models/operations/index.js";
 import { unwrapAsync } from "../types/fp.js";
 
-export class Responses extends ClientSDK {
+export class Responses extends BaseResource {
   /**
    * Create a response
    *
@@ -35,5 +38,24 @@ export class Responses extends ClientSDK {
       request,
       options,
     ));
+  }
+
+  async compact(
+    request: Record<string, unknown>,
+    options?: RequestOptions,
+  ): Promise<Record<string, unknown>> {
+    if (!isPlainObject(request)) {
+      throw new InvalidRequestError(en.inputValidationFailed);
+    }
+    return this.sendJson<Record<string, unknown>>(
+      {
+        operationID: "compactResponses",
+        method: "POST",
+        path: "responses/compact",
+        contentType: "application/json",
+        body: JSON.stringify(request),
+      },
+      options,
+    );
   }
 }

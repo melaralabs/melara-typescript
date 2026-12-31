@@ -18,11 +18,26 @@ export type SseMessage<T> = {
   id?: string | null | undefined;
   retry?: number | null | undefined;
 };
+export class StreamInterruptedError extends Error {
+  override readonly cause: unknown;
+
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "StreamInterruptedError";
+    this.cause = options?.cause;
+    Object.setPrototypeOf(this, StreamInterruptedError.prototype);
+  }
+}
+
+const ignoreCancelError = (err: unknown): void => {
+  void err;
+};
+
 export class EventStream<T> extends ReadableStream<T> {
   constructor(
     responseBody: ReadableStream<Uint8Array>,
     parse: (x: SseMessage<string>) => IteratorResult<T, undefined>,
-    opts?: { dataRequired?: boolean },
+    opts?: { dataRequired?: boolean; signal?: AbortSignal },
   ) {
     const upstream = responseBody.getReader();
     let buffer: Uint8Array = new Uint8Array(4096);
@@ -30,8 +45,10 @@ export class EventStream<T> extends ReadableStream<T> {
     let searchStart = 0;
     let bomChecked = false;
     let upstreamDone = false;
+    let callerCancelled = false;
     const state = { eventId: undefined as string | undefined };
     const dataRequired = opts?.dataRequired ?? true;
+    const callerSignal = opts?.signal;
     super({
       async pull(downstream) {
         try {
@@ -71,7 +88,17 @@ export class EventStream<T> extends ReadableStream<T> {
               // scanned with full lookahead and cannot start a boundary even
               // once more data arrives, so the next scan can skip them.
               searchStart = Math.max(0, bufferLen - MAX_BOUNDARY_LEN + 1);
-              const chunk = await upstream.read();
+              let chunk: ReadableStreamReadResult<Uint8Array>;
+              try {
+                chunk = await upstream.read();
+              } catch (readErr) {
+                throw !callerCancelled && !callerSignal?.aborted
+                  ? new StreamInterruptedError(
+                      readErr instanceof Error ? readErr.message : "Stream interrupted",
+                      { cause: readErr },
+                    )
+                  : readErr;
+              }
               if (chunk.done) {
                 upstreamDone = true;
                 bomChecked = true;
@@ -109,10 +136,13 @@ export class EventStream<T> extends ReadableStream<T> {
           }
         } catch (e) {
           downstream.error(e);
-          await upstream.cancel(e);
+          await upstream.cancel(e).catch(ignoreCancelError);
         }
       },
-      cancel: reason => upstream.cancel(reason),
+      cancel: reason => {
+        callerCancelled = true;
+        return upstream.cancel(reason);
+      },
     });
   }
 

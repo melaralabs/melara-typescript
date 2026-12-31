@@ -8,7 +8,12 @@ import type { APITool, Tool, ToolExecutionResult } from './tool-types.js';
 
 import { extractToolCallsFromResponse, responseHasToolCalls } from './stream-transformers.js';
 import { isFunctionCallItem } from './stream-type-guards.js';
-import { executeTool, findToolByName } from './tool-executor.js';
+import {
+  assertUniqueToolNames,
+  executeTool,
+  findToolByName,
+  getToolResultWireOutput,
+} from './tool-executor.js';
 import { hasExecuteFunction } from './tool-types.js';
 import { buildTurnContext } from './turn-context.js';
 import { executeNextTurnParamsFunctions, applyNextTurnParamsToRequest } from './next-turn-params.js';
@@ -18,6 +23,8 @@ import { executeNextTurnParamsFunctions, applyNextTurnParamsToRequest } from './
  */
 export interface ToolExecutionOptions {
   onPreliminaryResult?: (toolCallId: string, result: unknown) => void;
+  abortSignal?: AbortSignal;
+  toolTimeoutMs?: number;
 }
 
 /**
@@ -54,6 +61,7 @@ export async function executeToolLoop(
   options: ToolExecutionOptions = {},
 ): Promise<ToolOrchestrationResult> {
   const onPreliminaryResult = options.onPreliminaryResult;
+  assertUniqueToolNames(tools);
 
   const allResponses: OpenResponsesResult[] = [];
   const toolExecutionResults: ToolExecutionResult<Tool>[] = [];
@@ -67,8 +75,10 @@ export async function executeToolLoop(
   currentResponse = await sendRequest(conversationInput, apiTools);
   allResponses.push(currentResponse);
 
-  // Loop until no more tool calls (model decides when to stop)
-  while (responseHasToolCalls(currentResponse)) {
+  while (
+    currentResponse.status === 'completed' &&
+    responseHasToolCalls(currentResponse)
+  ) {
     currentRound++;
 
     // Extract tool calls from response
@@ -133,10 +143,19 @@ export async function executeToolLoop(
         numberOfTurns: currentRound,
         toolCall: openResponsesToolCall,
         turnRequest: currentRequest,
+        ...(options.abortSignal ? { abortSignal: options.abortSignal } : {}),
       });
 
       // Execute the tool
-      return executeTool(tool, toolCall, turnContext, onPreliminaryResult);
+      return executeTool(
+        tool,
+        toolCall,
+        turnContext,
+        onPreliminaryResult,
+        undefined,
+        undefined,
+        options.toolTimeoutMs,
+      );
     });
 
     // Wait for all tool executions to complete in parallel
@@ -167,12 +186,22 @@ export async function executeToolLoop(
 
     toolExecutionResults.push(...roundResults);
 
-    // Execute nextTurnParams functions for tools that were called
-    const computedParams = await executeNextTurnParamsFunctions(
-      toolCalls,
-      tools,
-      currentRequest
+    const succeededCallIds = new Set(
+      roundResults
+        .filter((res) => !res.error)
+        .map((res) => res.toolCallId),
     );
+    const succeededToolCalls = toolCalls.filter((tc) =>
+      succeededCallIds.has(tc.id),
+    );
+    const computedParams =
+      succeededToolCalls.length > 0
+        ? await executeNextTurnParamsFunctions(
+            succeededToolCalls,
+            tools,
+            currentRequest,
+          )
+        : {};
 
     // Apply computed parameters to request
     if (Object.keys(computedParams).length > 0) {
@@ -189,14 +218,17 @@ export async function executeToolLoop(
     const outputItems = Array.isArray(currentResponse.output)
       ? currentResponse.output
       : [currentResponse.output];
-    const callOutputs = roundResults.map((res) => ({
-      type: 'function_call_output' as const,
-      id: `output_${res.toolCallId}`,
-      callId: res.toolCallId,
-      output: res.error
-        ? JSON.stringify({ error: res.error.message })
-        : (res.result === undefined ? 'null' : JSON.stringify(res.result)),
-    }));
+    const callOutputs = roundResults.map((res) => {
+      const wireOutput = getToolResultWireOutput(res);
+      return {
+        type: 'function_call_output' as const,
+        id: `output_${res.toolCallId}`,
+        callId: res.toolCallId,
+        output: res.error
+          ? JSON.stringify({ error: res.error.message })
+          : (wireOutput === undefined ? 'null' : JSON.stringify(wireOutput)),
+      };
+    });
     conversationInput = [
       ...existingInput,
       ...(outputItems as Array<Record<string, unknown>>),

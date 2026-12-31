@@ -493,6 +493,9 @@ describe('Transport, retries, env, compat, guardrails, and realtime hardening', 
           statusCodes: ['503'],
         },
       );
+      expect(delays).toHaveLength(3);
+      expect(delays[2]!).toBeGreaterThan(delays[1]!);
+      expect(delays[2]!).toBeGreaterThanOrEqual(850);
       expect(delays).toEqual([600, 800, 1400]);
     } finally {
       spy.mockRestore();

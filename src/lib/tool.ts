@@ -25,6 +25,7 @@ type RegularToolConfigWithOutput<
 > = {
   name: TName;
   description?: string;
+  strict?: boolean;
   inputSchema: TInput;
   outputSchema: TOutput;
   eventSchema?: undefined;
@@ -32,6 +33,7 @@ type RegularToolConfigWithOutput<
   contextSchema?: $ZodObject<$ZodShape>;
   nextTurnParams?: NextTurnParamsFunctions<zodInfer<TInput>>;
   requireApproval?: boolean | ToolApprovalCheck<zodInfer<TInput>>;
+  toModelOutput?: (params: { input: zodInfer<TInput>; output: zodInfer<TOutput> }) => unknown;
   execute: (
     params: zodInfer<TInput>,
     context?: ToolExecuteContext<TName, TContext>
@@ -49,6 +51,7 @@ type RegularToolConfigWithoutOutput<
 > = {
   name: TName;
   description?: string;
+  strict?: boolean;
   inputSchema: TInput;
   outputSchema?: undefined;
   eventSchema?: undefined;
@@ -56,6 +59,7 @@ type RegularToolConfigWithoutOutput<
   contextSchema?: $ZodObject<$ZodShape>;
   nextTurnParams?: NextTurnParamsFunctions<zodInfer<TInput>>;
   requireApproval?: boolean | ToolApprovalCheck<zodInfer<TInput>>;
+  toModelOutput?: (params: { input: zodInfer<TInput>; output: TReturn }) => unknown;
   execute: (
     params: zodInfer<TInput>,
     context?: ToolExecuteContext<TName, TContext>
@@ -74,6 +78,7 @@ type GeneratorToolConfig<
 > = {
   name: TName;
   description?: string;
+  strict?: boolean;
   inputSchema: TInput;
   eventSchema: TEvent;
   outputSchema: TOutput;
@@ -81,6 +86,7 @@ type GeneratorToolConfig<
   contextSchema?: $ZodObject<$ZodShape>;
   nextTurnParams?: NextTurnParamsFunctions<zodInfer<TInput>>;
   requireApproval?: boolean | ToolApprovalCheck<zodInfer<TInput>>;
+  toModelOutput?: (params: { input: zodInfer<TInput>; output: zodInfer<TOutput> }) => unknown;
   execute: (
     params: zodInfer<TInput>,
     context?: ToolExecuteContext<TName, TContext>
@@ -92,14 +98,18 @@ type GeneratorToolConfig<
  */
 type ManualToolConfig<
   TInput extends $ZodObject<$ZodShape>,
+  TOutput extends $ZodType = $ZodType,
 > = {
   name: string;  // Manual tools don't use TName since they have no execute
   description?: string;
+  strict?: boolean;
   inputSchema: TInput;
+  outputSchema?: TOutput;
   /** Zod schema declaring the context data this tool needs */
   contextSchema?: $ZodObject<$ZodShape>;
   nextTurnParams?: NextTurnParamsFunctions<zodInfer<TInput>>;
   requireApproval?: boolean | ToolApprovalCheck<zodInfer<TInput>>;
+  toModelOutput?: (params: { input: zodInfer<TInput>; output: unknown }) => unknown;
   execute: false;
 };
 
@@ -110,12 +120,14 @@ type ManualToolConfig<
 type ToolConfigWithSharedContext<TShared extends Record<string, unknown>> = {
   name: string;
   description?: string;
+  strict?: boolean;
   inputSchema: $ZodObject<$ZodShape>;
   outputSchema?: $ZodType;
   eventSchema?: $ZodType;
   contextSchema?: $ZodObject<$ZodShape>;
   nextTurnParams?: NextTurnParamsFunctions<Record<string, unknown>>;
   requireApproval?: boolean | ToolApprovalCheck<Record<string, unknown>>;
+  toModelOutput?: (params: { input: Record<string, unknown>; output: unknown }) => unknown;
   execute:
     | ((
         params: Record<string, unknown>,
@@ -187,9 +199,12 @@ export function tool<
 ): ToolWithGenerator<TInput, TEvent, TOutput, TContext>;
 
 // Overload for manual tools (execute: false)
-export function tool<TInput extends $ZodObject<$ZodShape>>(
-  config: ManualToolConfig<TInput>
-): ManualTool<TInput>;
+export function tool<
+  TInput extends $ZodObject<$ZodShape>,
+  TOutput extends $ZodType = $ZodType,
+>(
+  config: ManualToolConfig<TInput, TOutput>
+): ManualTool<TInput, TOutput>;
 
 // Overload for regular tools with outputSchema
 export function tool<
@@ -241,6 +256,14 @@ export function tool(
       fn.description = config.description;
     }
 
+    if (config.strict !== undefined) {
+      fn.strict = config.strict;
+    }
+
+    if ('outputSchema' in config && config.outputSchema !== undefined) {
+      fn.outputSchema = config.outputSchema;
+    }
+
     if (config.contextSchema !== undefined) {
       fn.contextSchema = config.contextSchema;
     }
@@ -251,6 +274,13 @@ export function tool(
 
     if (config.requireApproval !== undefined) {
       fn.requireApproval = config.requireApproval;
+    }
+
+    if (config.toModelOutput !== undefined) {
+      fn.toModelOutput = config.toModelOutput as (params: {
+        input: Record<string, unknown>;
+        output: unknown;
+      }) => unknown;
     }
 
     return {
@@ -273,6 +303,14 @@ export function tool(
       fn.description = config.description;
     }
 
+    if (config.strict !== undefined) {
+      fn.strict = config.strict;
+    }
+
+    if ('outputSchema' in config && config.outputSchema !== undefined) {
+      fn.outputSchema = config.outputSchema;
+    }
+
     if (config.contextSchema !== undefined) {
       fn.contextSchema = config.contextSchema;
     }
@@ -283,6 +321,13 @@ export function tool(
 
     if (config.requireApproval !== undefined) {
       fn.requireApproval = config.requireApproval;
+    }
+
+    if (config.toModelOutput !== undefined) {
+      fn.toModelOutput = config.toModelOutput as (params: {
+        input: Record<string, unknown>;
+        output: unknown;
+      }) => unknown;
     }
 
     return {
@@ -297,10 +342,17 @@ export function tool(
     inputSchema: config.inputSchema,
     execute: config.execute,
     ...(config.description !== undefined && { description: config.description }),
+    ...(config.strict !== undefined && { strict: config.strict }),
     ...(config.outputSchema !== undefined && { outputSchema: config.outputSchema }),
     ...(config.contextSchema !== undefined && { contextSchema: config.contextSchema }),
     ...(config.nextTurnParams !== undefined && { nextTurnParams: config.nextTurnParams }),
     ...(config.requireApproval !== undefined && { requireApproval: config.requireApproval }),
+    ...(config.toModelOutput !== undefined && {
+      toModelOutput: config.toModelOutput as (params: {
+        input: Record<string, unknown>;
+        output: unknown;
+      }) => unknown,
+    }),
   };
 
   return {

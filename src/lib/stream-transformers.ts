@@ -740,8 +740,16 @@ export async function* buildToolCallStream(
 
       case 'response.function_call_arguments.delta': {
         if (isFunctionCallArgumentsDeltaEvent(event)) {
-          const toolCall = toolCallsInProgress.get(event.itemId);
-          if (toolCall && event.delta) {
+          let toolCall = toolCallsInProgress.get(event.itemId);
+          if (!toolCall) {
+            toolCall = {
+              id: event.itemId,
+              name: '',
+              argumentsAccumulated: '',
+            };
+            toolCallsInProgress.set(event.itemId, toolCall);
+          }
+          if (event.delta) {
             toolCall.argumentsAccumulated += event.delta;
           }
         }
@@ -751,34 +759,32 @@ export async function* buildToolCallStream(
       case 'response.function_call_arguments.done': {
         if (isFunctionCallArgumentsDoneEvent(event)) {
           const toolCall = toolCallsInProgress.get(event.itemId);
+          const resolvedId = toolCall?.id ?? event.itemId;
+          const resolvedName = event.name || toolCall?.name || '';
+          const rawArgs = event.arguments || toolCall?.argumentsAccumulated || '';
 
-          if (toolCall) {
-            // Parse complete arguments (empty string → empty object for no-param tools)
-            try {
-              const trimmedArgs = event.arguments.trim();
-              const parsedArguments = trimmedArgs ? JSON.parse(trimmedArgs) : {};
-              yield {
-                id: toolCall.id,
-                name: event.name,
-                arguments: parsedArguments,
-              };
-            } catch (error) {
-              console.warn(
-                en.failedToParseToolCallArgumentsFor(event.name),
-                error instanceof Error ? error.message : String(error),
-                en.arguments(event.arguments.substring(0, 100), event.arguments.length > 100 ? '...' : '')
-              );
-              // Yield with unparsed arguments if parsing fails
-              yield {
-                id: toolCall.id,
-                name: event.name,
-                arguments: event.arguments as unknown,
-              } as ParsedToolCall<Tool>;
-            }
-
-            // Clean up
-            toolCallsInProgress.delete(event.itemId);
+          try {
+            const trimmedArgs = rawArgs.trim();
+            const parsedArguments = trimmedArgs ? JSON.parse(trimmedArgs) : {};
+            yield {
+              id: resolvedId,
+              name: resolvedName,
+              arguments: parsedArguments,
+            };
+          } catch (error) {
+            console.warn(
+              en.failedToParseToolCallArgumentsFor(resolvedName),
+              error instanceof Error ? error.message : String(error),
+              en.arguments(rawArgs.substring(0, 100), rawArgs.length > 100 ? '...' : '')
+            );
+            yield {
+              id: resolvedId,
+              name: resolvedName,
+              arguments: rawArgs as unknown,
+            } as ParsedToolCall<Tool>;
           }
+
+          toolCallsInProgress.delete(event.itemId);
         }
         break;
       }

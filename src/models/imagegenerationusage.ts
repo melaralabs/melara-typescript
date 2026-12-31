@@ -45,6 +45,10 @@ export type ImageGenerationUsagePromptTokensDetails = {
    * Tokens written to cache. Only returned for models with explicit caching and cache write pricing.
    */
   cacheWriteTokens?: number | null | undefined;
+  cacheWriteTokensDetails?: {
+    ttl30mTokens?: number | null | undefined;
+    ttl12hTokens?: number | null | undefined;
+  } | null | undefined;
   /**
    * Tokens cached by the endpoint.
    */
@@ -71,6 +75,7 @@ export type ImageGenerationUsageServerToolUse = {
    * Total number of Melara server-orchestrated tool calls the model requested, across all tool types. Provider-native tools (e.g. native web search) are not counted here.
    */
   toolCallsRequested?: number | null | undefined;
+  webFetchRequests?: number | null | undefined;
   /**
    * Number of web searches performed by server-side tools. For server-orchestrated tool calls a web search is also counted in tool_calls_requested; provider-native web search may report web_search_requests only. Do not sum the two.
    */
@@ -166,6 +171,15 @@ export const ImageGenerationUsagePromptTokensDetails$inboundSchema: z.ZodType<
 > = z.object({
   audio_tokens: z.nullable(z.int()).optional(),
   cache_write_tokens: z.nullable(z.int()).optional(),
+  cache_write_tokens_details: z.nullable(
+    z.object({
+      ttl_30m_tokens: z.nullable(z.int()).optional(),
+      ttl_12h_tokens: z.nullable(z.int()).optional(),
+    }).transform((v) => remap$(v, {
+      "ttl_30m_tokens": "ttl30mTokens",
+      "ttl_12h_tokens": "ttl12hTokens",
+    })),
+  ).optional(),
   cached_tokens: z.nullable(z.int()).optional(),
   file_tokens: z.nullable(z.int()).optional(),
   video_tokens: z.nullable(z.int()).optional(),
@@ -173,6 +187,7 @@ export const ImageGenerationUsagePromptTokensDetails$inboundSchema: z.ZodType<
   return remap$(v, {
     "audio_tokens": "audioTokens",
     "cache_write_tokens": "cacheWriteTokens",
+    "cache_write_tokens_details": "cacheWriteTokensDetails",
     "cached_tokens": "cachedTokens",
     "file_tokens": "fileTokens",
     "video_tokens": "videoTokens",
@@ -202,11 +217,13 @@ export const ImageGenerationUsageServerToolUse$inboundSchema: z.ZodType<
 > = z.object({
   tool_calls_executed: z.nullable(z.int()).optional(),
   tool_calls_requested: z.nullable(z.int()).optional(),
+  web_fetch_requests: z.nullable(z.int()).optional(),
   web_search_requests: z.nullable(z.int()).optional(),
 }).transform((v) => {
   return remap$(v, {
     "tool_calls_executed": "toolCallsExecuted",
     "tool_calls_requested": "toolCallsRequested",
+    "web_fetch_requests": "webFetchRequests",
     "web_search_requests": "webSearchRequests",
   });
 });

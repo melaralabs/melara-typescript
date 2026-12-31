@@ -30,6 +30,8 @@ export type ImageGenerationResponse = {
    * Unix timestamp (seconds) when the image was generated
    */
   created: number;
+  /** Signed URL expiration Unix timestamp (seconds), when URL delivery is used. */
+  expiresAt?: number | null | undefined;
   /**
    * Generated images
    */
@@ -73,8 +75,13 @@ export const ImageGenerationResponse$inboundSchema: z.ZodType<
   unknown
 > = z.object({
   created: z.int(),
+  expires_at: z.nullable(z.int()).optional(),
   data: z.array(z.lazy(() => ImageGenerationResponseData$inboundSchema)),
   usage: ImageGenerationUsage$inboundSchema.optional(),
+}).transform((v) => {
+  return remap$(v, {
+    "expires_at": "expiresAt",
+  });
 });
 
 export function imageGenerationResponseFromJSON(

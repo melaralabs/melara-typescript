@@ -1,6 +1,7 @@
 import { en } from "../../locales/en.js";
 import * as z from "zod/v4";
 import { EventStream } from "../../lib/event-streams.js";
+import { getResponseAbortSignal } from "../../lib/sdks.js";
 import { remap as remap$ } from "../../lib/primitives.js";
 import { safeParse } from "../../lib/schemas.js";
 import { Result as SafeParseResult } from "../../types/fp.js";
@@ -92,20 +93,28 @@ export function createImagesRequestToJSON(
 export const CreateImagesResponse$inboundSchema: z.ZodType<
   CreateImagesResponse,
   unknown
-> = z.union([
-  models.ImageGenerationResponse$inboundSchema,
-  z.custom<ReadableStream<Uint8Array>>(x => x instanceof ReadableStream)
-    .transform(stream => {
-      return new EventStream(stream, rawEvent => {
-        if (rawEvent.data === "[DONE]") return { done: true, value: undefined };
-        return {
-          done: false,
-          value: models.ImageStreamingResponse$inboundSchema.parse(rawEvent)
-            ?.data,
-        };
-      });
-    }),
-]);
+> = createImagesResponseSchema();
+
+/** @internal */
+export function createImagesResponseSchema(
+  httpMeta?: { response: Response; request: Request },
+): z.ZodType<CreateImagesResponse, unknown> {
+  return z.union([
+    models.ImageGenerationResponse$inboundSchema,
+    z.custom<ReadableStream<Uint8Array>>(x => x instanceof ReadableStream)
+      .transform(stream => {
+        const signal = httpMeta ? getResponseAbortSignal(httpMeta.response) : undefined;
+        return new EventStream(stream, rawEvent => {
+          if (rawEvent.data === "[DONE]") return { done: true, value: undefined };
+          return {
+            done: false,
+            value: models.ImageStreamingResponse$inboundSchema.parse(rawEvent)
+              ?.data,
+          };
+        }, signal ? { signal } : undefined);
+      }),
+  ]);
+}
 
 export function createImagesResponseFromJSON(
   jsonString: string,

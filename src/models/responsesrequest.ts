@@ -33,6 +33,11 @@ import {
   ChatDebugOptions$outboundSchema,
 } from "./chatdebugoptions.js";
 import {
+  ChatDynamicServerTool,
+  ChatDynamicServerTool$Outbound,
+  ChatDynamicServerTool$outboundSchema,
+} from "./chatdynamicservertool.js";
+import {
   CodeInterpreterServerTool,
   CodeInterpreterServerTool$Outbound,
   CodeInterpreterServerTool$outboundSchema,
@@ -312,7 +317,8 @@ export type ResponsesRequestToolUnion =
   | (ApplyPatchServerTool & { type: "apply_patch" })
   | (CustomTool & { type: "custom" })
   | (NamespaceTool & { type: "namespace" })
-  | (WebSearchServerToolMelara & { type: "melara:web_search" });
+  | (WebSearchServerToolMelara & { type: "melara:web_search" })
+  | ChatDynamicServerTool;
 
 /**
  * Request schema for Responses endpoint
@@ -434,6 +440,7 @@ export type ResponsesRequest = {
       | (CustomTool & { type: "custom" })
       | (NamespaceTool & { type: "namespace" })
       | (WebSearchServerToolMelara & { type: "melara:web_search" })
+      | ChatDynamicServerTool
     >
     | undefined;
   topK?: number | undefined;
@@ -592,7 +599,8 @@ export type ResponsesRequestToolUnion$Outbound =
   | (ApplyPatchServerTool$Outbound & { type: "apply_patch" })
   | (CustomTool$Outbound & { type: "custom" })
   | (NamespaceTool$Outbound & { type: "namespace" })
-  | (WebSearchServerToolMelara$Outbound & { type: "melara:web_search" });
+  | (WebSearchServerToolMelara$Outbound & { type: "melara:web_search" })
+  | ChatDynamicServerTool$Outbound;
 
 /** @internal */
 export const ResponsesRequestToolUnion$outboundSchema: z.ZodType<
@@ -634,6 +642,7 @@ export const ResponsesRequestToolUnion$outboundSchema: z.ZodType<
   ),
   CustomTool$outboundSchema.and(z.object({ type: z.literal("custom") })),
   NamespaceTool$outboundSchema.and(z.object({ type: z.literal("namespace") })),
+  ChatDynamicServerTool$outboundSchema,
   WebSearchServerToolMelara$outboundSchema.and(
     z.object({ type: z.literal("melara:web_search") }),
   ),
@@ -721,6 +730,7 @@ export type ResponsesRequest$Outbound = {
       | (WebSearchServerToolMelara$Outbound & {
         type: "melara:web_search";
       })
+      | ChatDynamicServerTool$Outbound
     >
     | undefined;
   top_k?: number | undefined;
@@ -830,6 +840,7 @@ export const ResponsesRequest$outboundSchema: z.ZodType<
       NamespaceTool$outboundSchema.and(
         z.object({ type: z.literal("namespace") }),
       ),
+      ChatDynamicServerTool$outboundSchema,
       WebSearchServerToolMelara$outboundSchema.and(
         z.object({ type: z.literal("melara:web_search") }),
       ),

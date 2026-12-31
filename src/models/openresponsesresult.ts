@@ -151,6 +151,10 @@ export type OpenResponsesResultToolUnion =
 
 export type InputTokensDetails = {
   cacheWriteTokens?: number | null | undefined;
+  cacheWriteTokensDetails?: {
+    ttl30mTokens?: number | null | undefined;
+    ttl12hTokens?: number | null | undefined;
+  } | null | undefined;
   cachedTokens: number;
 };
 
@@ -369,10 +373,20 @@ export const InputTokensDetails$inboundSchema: z.ZodType<
   unknown
 > = z.object({
   cache_write_tokens: z.nullable(z.int()).optional(),
+  cache_write_tokens_details: z.nullable(
+    z.object({
+      ttl_30m_tokens: z.nullable(z.int()).optional(),
+      ttl_12h_tokens: z.nullable(z.int()).optional(),
+    }).transform((v) => remap$(v, {
+      "ttl_30m_tokens": "ttl30mTokens",
+      "ttl_12h_tokens": "ttl12hTokens",
+    })),
+  ).optional(),
   cached_tokens: z.int(),
 }).transform((v) => {
   return remap$(v, {
     "cache_write_tokens": "cacheWriteTokens",
+    "cache_write_tokens_details": "cacheWriteTokensDetails",
     "cached_tokens": "cachedTokens",
   });
 });

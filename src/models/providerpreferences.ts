@@ -108,9 +108,7 @@ export type ProviderPreferences = {
    * Whether to filter providers to only those that support the parameters you've provided. If this setting is omitted or set to false, then providers will receive only the parameters they support, and ignore the rest.
    */
   requireParameters?: boolean | null | undefined;
-  /**
-   * Whether to restrict routing to only ZDR (Zero Data Retention) endpoints. When true, only endpoints that do not retain prompts will be used.
-   */
+  /** Restrict routing to ZDR endpoints. */
   zdr?: boolean | null | undefined;
 };
 

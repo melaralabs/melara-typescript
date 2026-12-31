@@ -1,14 +1,15 @@
 import type { $ZodObject, $ZodShape, infer as zodInfer } from 'zod/v4/core';
 import type { MelaraCore } from '../core.js';
-import type { CallModelInput } from '../lib/async-params.js';
+import type { CallModelInput, CallModelTool, ExtractClientTools } from '../lib/async-params.js';
 import type { RequestOptions } from '../lib/sdks.js';
 import type { Tool } from '../lib/tool-types.js';
 
 import { ModelResult, type GetResponseOptions } from '../lib/model-result.js';
-import { convertToolsToAPIFormat } from '../lib/tool-executor.js';
+import { isMelaraServerTool } from '../lib/server-tools.js';
+import { assertUniqueToolNames, convertToolsToAPIFormat } from '../lib/tool-executor.js';
 
 // Re-export CallModelInput for convenience
-export type { CallModelInput } from '../lib/async-params.js';
+export type { CallModelInput, CallModelTool } from '../lib/async-params.js';
 
 /**
  * Get a response with multiple consumption patterns
@@ -67,14 +68,14 @@ export type { CallModelInput } from '../lib/async-params.js';
  * Default: `stepCountIs(5)` if not specified
  */
 export function callModel<
-  TTools extends readonly Tool[],
+  TTools extends readonly CallModelTool[],
   TSharedSchema extends $ZodObject<$ZodShape> | undefined = undefined,
   TShared extends Record<string, unknown> = TSharedSchema extends $ZodObject<$ZodShape> ? zodInfer<TSharedSchema> : Record<string, never>,
 >(
   client: MelaraCore,
   request: CallModelInput<TTools, TShared> & { sharedContextSchema?: TSharedSchema },
   options?: RequestOptions,
-): ModelResult<TTools, TShared> {
+): ModelResult<ExtractClientTools<TTools>, TShared> {
   // Destructure state management options along with tools and stopWhen
   const {
     tools,
@@ -88,11 +89,28 @@ export function callModel<
     sharedContextSchema,
     onTurnStart,
     onTurnEnd,
+    toolTimeoutMs,
+    hooks,
+    doomLoop,
     ...apiRequest
   } = request;
 
-  // Convert tools to API format - no cast needed now that convertToolsToAPIFormat accepts readonly
-  const apiTools = tools ? convertToolsToAPIFormat(tools) : undefined;
+  const clientTools: Tool[] | undefined = tools
+    ? tools.filter((entry): entry is Tool => !isMelaraServerTool(entry))
+    : undefined;
+  if (clientTools && clientTools.length > 0) {
+    assertUniqueToolNames(clientTools);
+  }
+  const apiTools = tools
+    ? tools.map((entry) => {
+        if (isMelaraServerTool(entry)) {
+          return entry.parameters && Object.keys(entry.parameters).length > 0
+            ? { type: entry.type, parameters: entry.parameters }
+            : { type: entry.type };
+        }
+        return convertToolsToAPIFormat([entry])[0];
+      })
+    : undefined;
 
   // Build the request with converted tools
   // Note: async functions are resolved later in ModelResult.executeToolsIfNeeded()
@@ -114,11 +132,11 @@ export function callModel<
     },
   };
 
-  return new ModelResult<TTools, TShared>({
+  return new ModelResult<ExtractClientTools<TTools>, TShared>({
     client,
     request: finalRequest,
     options: callModelOptions,
-    tools,
+    tools: clientTools && clientTools.length > 0 ? clientTools : undefined,
     ...(stopWhen !== undefined && { stopWhen }),
     // Pass state management options
     ...(state !== undefined && { state }),
@@ -130,5 +148,8 @@ export function callModel<
     ...(sharedContextSchema !== undefined && { sharedContextSchema }),
     ...(onTurnStart !== undefined && { onTurnStart }),
     ...(onTurnEnd !== undefined && { onTurnEnd }),
-  } as GetResponseOptions<TTools, TShared>);
+    ...(toolTimeoutMs !== undefined && { toolTimeoutMs }),
+    ...(hooks !== undefined && { hooks }),
+    ...(doomLoop !== undefined && { doomLoop }),
+  } as unknown as GetResponseOptions<ExtractClientTools<TTools>, TShared>);
 }
