@@ -1,5 +1,10 @@
 import { en } from "../locales/en.js";
-import { BaseResource, isPlainObject, readBodyWithSignal } from "../lib/sdk-request.js";
+import {
+  BaseResource,
+  isPlainObject,
+  normalizeProviderInBody,
+  readBodyWithSignal,
+} from "../lib/sdk-request.js";
 import type { RequestOptions } from "../lib/sdks.js";
 import { mapStatusError } from "../lib/status-errors.js";
 import { InvalidRequestError } from "../models/errors/httpclienterrors.js";
@@ -56,6 +61,7 @@ export class Messages extends BaseResource {
       throw new InvalidRequestError(en.inputValidationFailed);
     }
 
+    const payload = normalizeProviderInBody(request);
     if (request.stream === true) {
       const { request: builtReq, response } = await this.sendRaw(
         {
@@ -64,7 +70,7 @@ export class Messages extends BaseResource {
           path: "messages",
           accept: "text/event-stream",
           contentType: "application/json",
-          body: JSON.stringify(request),
+          body: JSON.stringify(payload),
         },
         options,
       );
@@ -84,7 +90,7 @@ export class Messages extends BaseResource {
         method: "POST",
         path: "messages",
         contentType: "application/json",
-        body: JSON.stringify(request),
+        body: JSON.stringify(payload),
       },
       options,
     );

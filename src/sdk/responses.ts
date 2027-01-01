@@ -1,6 +1,6 @@
 import { en } from "../locales/en.js";
 import { responsesSend } from "../funcs/responsesSend.js";
-import { BaseResource, isPlainObject } from "../lib/sdk-request.js";
+import { BaseResource, isPlainObject, normalizeProviderInBody } from "../lib/sdk-request.js";
 import type { RequestOptions } from "../lib/sdks.js";
 import { InvalidRequestError } from "../models/errors/httpclienterrors.js";
 import * as operations from "../models/operations/index.js";
@@ -47,13 +47,14 @@ export class Responses extends BaseResource {
     if (!isPlainObject(request)) {
       throw new InvalidRequestError(en.inputValidationFailed);
     }
+    const payload = normalizeProviderInBody(request);
     return this.sendJson<Record<string, unknown>>(
       {
         operationID: "compactResponses",
         method: "POST",
         path: "responses/compact",
         contentType: "application/json",
-        body: JSON.stringify(request),
+        body: JSON.stringify(payload),
       },
       options,
     );

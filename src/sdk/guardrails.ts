@@ -43,6 +43,8 @@ export type GuardrailFields = {
   allowedModels?: Array<string> | null | undefined;
   blockedModels?: Array<string> | null | undefined;
   requireZdr?: boolean | undefined;
+  requireVerifiedZdr?: boolean | undefined;
+  allowSafetyRetention?: boolean | undefined;
   allowTraining?: boolean | undefined;
   applyToAll?: boolean | undefined;
   contentFilterBuiltins?:

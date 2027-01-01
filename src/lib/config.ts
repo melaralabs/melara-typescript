@@ -77,7 +77,7 @@ export function serverURLFromOptions(options: SDKOptions): URL | null {
 export const SDK_METADATA = {
   language: "typescript",
   openapiDocVersion: "1.0.0",
-  sdkVersion: "0.2.0",
+  sdkVersion: "0.3.0",
   genVersion: "2.914.0",
-  userAgent: "@melara/sdk/0.2.0",
+  userAgent: "@melara/sdk/0.3.0",
 } as const;

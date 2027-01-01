@@ -6,6 +6,7 @@ import { extractSecurity, resolveGlobalSecurity } from "./security.js";
 import { mapStatusError } from "./status-errors.js";
 import { InvalidRequestError, RequestAbortedError, RequestTimeoutError } from "../models/errors/httpclienterrors.js";
 import { ResponseValidationError } from "../models/errors/responsevalidationerror.js";
+import { PROVIDER_OPTIONS_KEY_REMAP } from "../models/provideroptions.js";
 
 const ignoreStreamCancelError = (err: unknown): void => {
   void err;
@@ -64,6 +65,114 @@ export type RequestSpec = {
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+const MAX_COMPARE_DEPTH = 32;
+const PROVIDER_CAMEL_TO_SNAKE: ReadonlyArray<readonly [string, string]> = [
+  ["dataCollection", "data_collection"],
+  ["enforceDistillableText", "enforce_distillable_text"],
+  ["maxPrice", "max_price"],
+  ["preferredMaxLatency", "preferred_max_latency"],
+  ["preferredMinThroughput", "preferred_min_throughput"],
+  ["requireParameters", "require_parameters"],
+  ["verifiedZdr", "verified_zdr"],
+];
+const PROVIDER_OPTIONS_SLUG_PAIRS: ReadonlyArray<readonly [string, string]> =
+  Object.entries(PROVIDER_OPTIONS_KEY_REMAP);
+
+function deepEqualBounded(a: unknown, b: unknown, depth = 0): boolean {
+  if (Object.is(a, b)) {
+    return true;
+  }
+  if (depth > MAX_COMPARE_DEPTH) {
+    return false;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, idx) => deepEqualBounded(item, b[idx], depth + 1));
+  }
+  if (isPlainObject(a) && isPlainObject(b)) {
+    const aKeys = Object.keys(a);
+    const bKeys = Object.keys(b);
+    return (
+      aKeys.length === bKeys.length
+      && aKeys.every((key) => Object.hasOwn(b, key) && deepEqualBounded(a[key], b[key], depth + 1))
+    );
+  }
+  return false;
+}
+
+function remapCamelPairs(
+  source: Record<string, unknown>,
+  pairs: ReadonlyArray<readonly [string, string]>,
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...source };
+  for (const [camelKey, snakeKey] of pairs) {
+    if (!Object.hasOwn(source, camelKey)) {
+      continue;
+    }
+    const camelVal = source[camelKey];
+    const hasSnake = Object.hasOwn(source, snakeKey);
+    const snakeVal = hasSnake ? source[snakeKey] : undefined;
+    if (
+      hasSnake
+      && snakeVal !== undefined
+      && camelVal !== undefined
+      && !deepEqualBounded(snakeVal, camelVal)
+    ) {
+      throw new InvalidRequestError(en.inputValidationFailed);
+    }
+    delete next[camelKey];
+    if (snakeVal === undefined && camelVal !== undefined) {
+      next[snakeKey] = camelVal;
+    }
+  }
+  return next;
+}
+
+export function normalizeProviderObject(provider: unknown): unknown {
+  if (provider === undefined || provider === null) {
+    return provider;
+  }
+  if (!isPlainObject(provider)) {
+    throw new InvalidRequestError(en.inputValidationFailed);
+  }
+  const normalized = remapCamelPairs(provider, PROVIDER_CAMEL_TO_SNAKE);
+  if (isPlainObject(normalized["options"])) {
+    normalized["options"] = remapCamelPairs(normalized["options"], PROVIDER_OPTIONS_SLUG_PAIRS);
+  }
+  const verifiedVal = normalized["verified_zdr"];
+  if (verifiedVal !== undefined && verifiedVal !== null && typeof verifiedVal !== "boolean") {
+    throw new InvalidRequestError(en.inputValidationFailed);
+  }
+  const zdrValue = normalized["zdr"];
+  if (
+    zdrValue !== undefined
+    && zdrValue !== null
+    && typeof zdrValue !== "boolean"
+    && zdrValue !== "verified"
+  ) {
+    throw new InvalidRequestError(en.inputValidationFailed);
+  }
+  if (Object.hasOwn(normalized, "verified_zdr") && (verifiedVal === null || verifiedVal === undefined)) {
+    delete normalized["verified_zdr"];
+  }
+  if (Object.hasOwn(normalized, "zdr") && (zdrValue === null || zdrValue === undefined)) {
+    delete normalized["zdr"];
+  }
+  return normalized;
+}
+
+export function normalizeProviderInBody(
+  body: Record<string, unknown>,
+): Record<string, unknown> {
+  if (!Object.hasOwn(body, "provider")) {
+    return body;
+  }
+  const provider = body["provider"];
+  if (provider === undefined || provider === null) {
+    return body;
+  }
+  return { ...body, provider: normalizeProviderObject(provider) };
 }
 
 export function extensionForMime(mimeType: string): string {

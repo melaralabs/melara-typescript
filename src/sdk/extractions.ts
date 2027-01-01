@@ -1,7 +1,8 @@
 import { en } from "../locales/en.js";
-import { BaseResource, isPlainObject } from "../lib/sdk-request.js";
+import { BaseResource, isPlainObject, normalizeProviderInBody } from "../lib/sdk-request.js";
 import type { RequestOptions } from "../lib/sdks.js";
 import { InvalidRequestError } from "../models/errors/httpclienterrors.js";
+import type { ProviderPreferences } from "../models/providerpreferences.js";
 
 export type ExtractionAsset = {
   format: "png" | "jpg" | "jpeg" | "webp" | "pdf";
@@ -15,7 +16,7 @@ export type ExtractionsRequest = {
   state?: string | undefined;
   assets?: Record<string, ExtractionAsset> | undefined;
   reference_date?: string | undefined;
-  provider?: Record<string, unknown> | undefined;
+  provider?: ProviderPreferences | Record<string, unknown> | null | undefined;
   user?: string | undefined;
   session_id?: string | undefined;
   trace?: Record<string, unknown> | undefined;
@@ -159,13 +160,17 @@ export class Extractions extends BaseResource {
       }
     }
 
+    const payload = normalizeProviderInBody(
+      request as unknown as Record<string, unknown>,
+    );
+
     return this.sendJson<ExtractionsResponse>(
       {
         operationID: "createExtraction",
         method: "POST",
         path: "extractions",
         contentType: "application/json",
-        body: JSON.stringify(request),
+        body: JSON.stringify(payload),
       },
       options,
     );
