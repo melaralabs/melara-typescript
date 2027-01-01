@@ -1,5 +1,5 @@
 import { en } from "../locales/en.js";
-import { BaseResource, isPlainObject } from "../lib/sdk-request.js";
+import { BaseResource, isPlainObject, normalizeProviderInBody } from "../lib/sdk-request.js";
 import type { RequestOptions } from "../lib/sdks.js";
 import { InvalidRequestError } from "../models/errors/httpclienterrors.js";
 
@@ -50,13 +50,14 @@ export class Decisions extends BaseResource {
     ) {
       throw new InvalidRequestError(en.inputValidationFailed);
     }
+    const payload = normalizeProviderInBody(request);
     return this.sendJson<DecisionResponse>(
       {
         operationID: "createDecision",
         method: "POST",
         path: "decisions",
         contentType: "application/json",
-        body: JSON.stringify(request),
+        body: JSON.stringify(payload),
       },
       options,
     );
@@ -78,13 +79,14 @@ export class Decisions extends BaseResource {
     if ("stream" in request && request["stream"] === true) {
       throw new InvalidRequestError(en.inputValidationFailed);
     }
+    const payload = normalizeProviderInBody(request);
     return this.sendJson<SystemOneResponse>(
       {
         operationID: "createSystemOneDecision",
         method: "POST",
         path: "systemone",
         contentType: "application/json",
-        body: JSON.stringify(request),
+        body: JSON.stringify(payload),
       },
       options,
     );

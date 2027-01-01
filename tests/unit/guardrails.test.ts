@@ -51,6 +51,8 @@ describe('guardrail management', () => {
           workspaceId: 'w1',
           name: 'strict-pii',
           requireZdr: true,
+          requireVerifiedZdr: true,
+          allowSafetyRetention: false,
           budget: { limitCredits: '5', resetInterval: 'daily' },
         }),
       'POST',
@@ -58,6 +60,8 @@ describe('guardrail management', () => {
       {
         name: 'strict-pii',
         require_zdr: true,
+        require_verified_zdr: true,
+        allow_safety_retention: false,
         budget: { limit_credits: '5', reset_interval: 'daily' },
       },
     ],
@@ -101,11 +105,25 @@ describe('guardrail management', () => {
 
   it('names answer fields the way the SDK does', async () => {
     const { sdk } = client(200, {
-      guardrails: [{ id: 'default', is_default: true, require_zdr: false, key_ids: [] }],
+      guardrails: [{
+        id: 'default',
+        is_default: true,
+        require_zdr: false,
+        require_verified_zdr: true,
+        allow_safety_retention: false,
+        key_ids: [],
+      }],
       totalCount: 1,
     });
     expect(await sdk.guardrails.list({ workspaceId: 'w1' })).toStrictEqual({
-      guardrails: [{ id: 'default', isDefault: true, requireZdr: false, keyIds: [] }],
+      guardrails: [{
+        id: 'default',
+        isDefault: true,
+        requireZdr: false,
+        requireVerifiedZdr: true,
+        allowSafetyRetention: false,
+        keyIds: [],
+      }],
       totalCount: 1,
     });
   });

@@ -1,6 +1,6 @@
 {
   "name": "@melara/sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "Melara",
   "homepage": "https://github.com/melaralabs/melara-typescript#readme",
   "repository": {
@@ -286,7 +286,18 @@
   },
   "pnpm": {
     "overrides": {
-      "minimatch@>=3.0.0 <3.1.5": "3.1.5"
+      "@humanfs/node": "0.16.8",
+      "brace-expansion@>=1.0.0 <1.1.22": "1.1.22",
+      "brace-expansion@>=2.0.0 <2.1.8": "2.1.8",
+      "cross-spawn@>=7.0.0 <7.1.2": "7.1.2",
+      "flatted": "3.6.1",
+      "minimatch@>=3.0.0 <3.1.5": "3.1.5",
+      "nanoid@>=3.0.0 <3.3.18": "3.3.18",
+      "picomatch@>=2.0.0 <2.3.2": "2.3.2",
+      "picomatch@>=4.0.0 <4.0.4": "4.0.4",
+      "postcss": "8.5.31",
+      "rollup": "4.64.6",
+      "source-map-js": "1.2.2"
     }
   },
   "devDependencies": {
@@ -301,7 +312,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
-    "zod": "^3.25.0 || ^4.6.6"
+    "zod": "^4.6.6"
   },
   "files": [
     "esm",

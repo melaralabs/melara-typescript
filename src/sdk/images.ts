@@ -1,6 +1,13 @@
 import { en } from "../locales/en.js";
 import { imagesGenerate } from "../funcs/imagesGenerate.js";
-import { assertEmptyQuery, BaseResource, extensionForMime, isPlainObject } from "../lib/sdk-request.js";
+import {
+  assertEmptyQuery,
+  BaseResource,
+  extensionForMime,
+  isPlainObject,
+  normalizeProviderInBody,
+  normalizeProviderObject,
+} from "../lib/sdk-request.js";
 import type { RequestOptions } from "../lib/sdks.js";
 import { InvalidRequestError } from "../models/errors/httpclienterrors.js";
 import type { ImageGenerationResponse } from "../models/imagegenerationresponse.js";
@@ -93,13 +100,14 @@ export class Images extends BaseResource {
       ) {
         throw new InvalidRequestError(en.inputValidationFailed);
       }
+      const payload = normalizeProviderInBody(request);
       return this.sendJson(
         {
           operationID: "editImage",
           method: "POST",
           path: "images/edits",
           contentType: "application/json",
-          body: JSON.stringify(request),
+          body: JSON.stringify(payload),
         },
         options,
       );
@@ -135,14 +143,18 @@ export class Images extends BaseResource {
         formData.append(maskKey, blob, `mask_${i}.${extensionForMime(blob.type)}`);
       }
     }
-    for (const [key, value] of Object.entries(request)) {
+    for (const [key, rawValue] of Object.entries(request)) {
       if (
-        value === undefined
-        || value === null
+        rawValue === undefined
+        || rawValue === null
         || key === "image"
         || key === "images"
         || key === "mask"
       ) {
+        continue;
+      }
+      const value = key === "provider" ? normalizeProviderObject(rawValue) : rawValue;
+      if (value === undefined || value === null) {
         continue;
       }
       formData.append(

@@ -1,5 +1,5 @@
 import { en } from "../locales/en.js";
-import { BaseResource, isPlainObject } from "../lib/sdk-request.js";
+import { BaseResource, isPlainObject, normalizeProviderInBody } from "../lib/sdk-request.js";
 import type { RequestOptions } from "../lib/sdks.js";
 import { InvalidRequestError } from "../models/errors/httpclienterrors.js";
 
@@ -41,13 +41,14 @@ export class Rerank extends BaseResource {
     ) {
       throw new InvalidRequestError(en.inputValidationFailed);
     }
+    const payload = normalizeProviderInBody(request);
     return this.sendJson<RerankResponse>(
       {
         operationID: "createRerank",
         method: "POST",
         path: "rerank",
         contentType: "application/json",
-        body: JSON.stringify(request),
+        body: JSON.stringify(payload),
       },
       options,
     );

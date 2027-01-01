@@ -1,5 +1,11 @@
 import { en } from "../locales/en.js";
-import { BaseResource, extensionForMime, isPlainObject } from "../lib/sdk-request.js";
+import {
+  BaseResource,
+  extensionForMime,
+  isPlainObject,
+  normalizeProviderInBody,
+  normalizeProviderObject,
+} from "../lib/sdk-request.js";
 import type { RequestOptions } from "../lib/sdks.js";
 import { pathToFunc } from "../lib/url.js";
 import { InvalidRequestError } from "../models/errors/httpclienterrors.js";
@@ -80,8 +86,12 @@ export class Videos extends BaseResource {
 
     if (request.input_reference instanceof Blob) {
       const formData = new FormData();
-      for (const [key, value] of Object.entries(request)) {
-        if (value === undefined || value === null || key === "input_reference") {
+      for (const [key, rawValue] of Object.entries(request)) {
+        if (rawValue === undefined || rawValue === null || key === "input_reference") {
+          continue;
+        }
+        const value = key === "provider" ? normalizeProviderObject(rawValue) : rawValue;
+        if (value === undefined || value === null) {
           continue;
         }
         formData.append(
@@ -102,13 +112,14 @@ export class Videos extends BaseResource {
       );
     }
 
+    const payload = normalizeProviderInBody(request);
     return this.sendJson<VideoObject>(
       {
         operationID: "createVideo",
         method: "POST",
         path: "videos",
         contentType: "application/json",
-        body: JSON.stringify(request),
+        body: JSON.stringify(payload),
       },
       options,
     );

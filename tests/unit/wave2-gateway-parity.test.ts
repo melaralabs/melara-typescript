@@ -200,6 +200,15 @@ describe('Wave 2 TypeScript SDK gateway parity', () => {
       if (url === '/v1/tools/web_search' && method === 'GET') {
         return sendJson(200, { data: { id: 'web_search', name: 'Web Search' } });
       }
+      if (url === '/v1/chat/completions' && method === 'POST') {
+        return sendJson(200, {
+          id: 'chat_1',
+          object: 'chat.completion',
+          created: 1,
+          model: 'm1',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+        });
+      }
       if (url === '/v1/search' && method === 'POST') {
         return sendJson(200, {
           object: 'search',
@@ -388,8 +397,147 @@ describe('Wave 2 TypeScript SDK gateway parity', () => {
       assets: { asset_0: { format: 'png', data_base64: 'AAEC' } },
       fields: { total: { type: 'number' } },
       reference_date: '2026-12-31',
+      provider: { verified_zdr: true, zdr: 'verified' },
     });
     expect(ext.id).toBe('ex_1');
+    const extReq = seen.find((s) => s.url === '/v1/extractions' && s.method === 'POST');
+    expect(JSON.parse(extReq!.body).provider).toEqual({
+      verified_zdr: true,
+      zdr: 'verified',
+    });
+    await client.extractions.create({
+      model: 'e1',
+      state: 'invoice',
+      fields: { total: { type: 'number' } },
+      provider: { verifiedZdr: true, dataCollection: 'deny', zdr: true },
+    });
+    await client.extractions.create({
+      model: 'e1',
+      state: 'invoice',
+      fields: { total: { type: 'number' } },
+      provider: null,
+    });
+    await client.extractions.create({
+      model: 'e1',
+      state: 'invoice',
+      fields: { total: { type: 'number' } },
+      provider: {
+        verifiedZdr: true,
+        zdr: true,
+        enforceDistillableText: true,
+        maxPrice: { prompt: '1' },
+        max_price: { prompt: '1' },
+        preferredMaxLatency: 2,
+        preferredMinThroughput: 10,
+        requireParameters: true,
+        options: {
+          oneai: { region: 'us' },
+          blackForestLabs: { steps: 4 },
+          customVendor: { flag: true },
+        },
+      },
+    });
+    const extReqs = seen.filter((s) => s.url === '/v1/extractions' && s.method === 'POST');
+    expect(JSON.parse(extReqs[1]!.body).provider).toEqual({
+      verified_zdr: true,
+      data_collection: 'deny',
+      zdr: true,
+    });
+    expect(JSON.parse(extReqs[2]!.body).provider).toBeNull();
+    expect(JSON.parse(extReqs[3]!.body).provider).toEqual({
+      verified_zdr: true,
+      zdr: true,
+      enforce_distillable_text: true,
+      max_price: { prompt: '1' },
+      preferred_max_latency: 2,
+      preferred_min_throughput: 10,
+      require_parameters: true,
+      options: {
+        '01ai': { region: 'us' },
+        'black-forest-labs': { steps: 4 },
+        customVendor: { flag: true },
+      },
+    });
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: 'bad' as never,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: { verified_zdr: 'true' },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: { verifiedZdr: 'true' } as never,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: { verified_zdr: 1 },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: { zdr: 1 },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: { zdr: 'true' },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: { zdr: 'other' },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: { verifiedZdr: true, verified_zdr: false },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: { maxPrice: { prompt: '1' }, max_price: { prompt: '2' } },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.extractions.create({
+        model: 'e1',
+        state: 'x',
+        fields: { a: {} },
+        provider: { options: { oneai: { a: 1 }, '01ai': { a: 2 } } },
+      }),
+    ).rejects.toThrow();
     await expect(
       client.extractions.create({
         model: 'e1',
@@ -513,6 +661,145 @@ describe('Wave 2 TypeScript SDK gateway parity', () => {
     await expect(client.tools.get('..')).rejects.toThrow();
     await expect(client.tools.get('   ')).rejects.toThrow();
 
+    await client.chat.send({
+      chatRequest: {
+        model: 'm1',
+        messages: [{ role: 'user', content: 'hi' }],
+        provider: { verified_zdr: true },
+      },
+    });
+    const chatReq = seen.find((s) => s.url === '/v1/chat/completions' && s.method === 'POST');
+    expect(JSON.parse(chatReq!.body).provider).toEqual({ verified_zdr: true });
+
+    const seenStart = seen.length;
+    await client.extractions.create({
+      model: 'e1',
+      state: 'invoice',
+      fields: { total: { type: 'number' } },
+      provider: { zdr: null, verified_zdr: null, data_collection: 'deny' },
+    });
+    await client.extractions.create({
+      model: 'e1',
+      state: 'invoice',
+      fields: { total: { type: 'number' } },
+      provider: { verifiedZdr: null, zdr: 'verified' } as never,
+    });
+    const extNullReqs = seen.slice(seenStart);
+    expect(JSON.parse(extNullReqs[0]!.body).provider).toEqual({ data_collection: 'deny' });
+    expect('zdr' in JSON.parse(extNullReqs[0]!.body).provider).toBe(false);
+    expect('verified_zdr' in JSON.parse(extNullReqs[0]!.body).provider).toBe(false);
+    expect(JSON.parse(extNullReqs[1]!.body).provider).toEqual({ zdr: 'verified' });
+    expect('verified_zdr' in JSON.parse(extNullReqs[1]!.body).provider).toBe(false);
+
+    const passStart = seen.length;
+    const normProv = { verifiedZdr: true, zdr: null };
+    const conflictProv = { verifiedZdr: true, verified_zdr: false };
+    await client.messages.create({
+      model: 'm1',
+      max_tokens: 16,
+      messages: [{ role: 'user', content: 'hi' }],
+      provider: normProv,
+    });
+    await client.messages.create({
+      model: 'm1',
+      max_tokens: 16,
+      stream: true,
+      messages: [{ role: 'user', content: 'hi' }],
+      provider: normProv,
+    });
+    await client.decisions.create({
+      model: 'd1',
+      input: 'hi',
+      questions: [{ type: 'predicate' }],
+      provider: normProv,
+    });
+    await client.decisions.systemOne({
+      model: 'd1',
+      state: 's',
+      questions: { ok: { type: 'noul' } },
+      provider: normProv,
+    });
+    await client.rerank.create({
+      model: 'r1',
+      query: 'q',
+      documents: ['a'],
+      provider: normProv,
+    });
+    await client.videos.create({ model: 'v1', prompt: 'sunset', provider: normProv });
+    await client.videos.create({
+      model: 'v1',
+      input_reference: new Blob([new Uint8Array([1, 2])], { type: 'image/png' }),
+      provider: normProv,
+    });
+    await client.images.edit({
+      model: 'img-1',
+      images: [{ image_url: 'data:image/png;base64,AAEC' }],
+      provider: normProv,
+    });
+    await client.images.edit({
+      model: 'img-1',
+      image: new Blob([new Uint8Array([1, 2])], { type: 'image/png' }),
+      provider: normProv,
+    });
+    await client.responses.compact({ model: 'm1', input: 'hello', provider: normProv });
+
+    const passReqs = seen.slice(passStart);
+    expect(passReqs).toHaveLength(10);
+    for (const r of passReqs) {
+      if (r.contentType.includes('multipart/form-data')) {
+        expect(r.body).toContain('name="provider"');
+        expect(r.body).toContain('{"verified_zdr":true}');
+      } else {
+        expect(JSON.parse(r.body).provider).toEqual({ verified_zdr: true });
+      }
+    }
+
+    await expect(
+      client.messages.create({
+        model: 'm1',
+        max_tokens: 16,
+        messages: [{ role: 'user', content: 'hi' }],
+        provider: conflictProv,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.decisions.create({
+        model: 'd1',
+        input: 'hi',
+        questions: [{ type: 'predicate' }],
+        provider: conflictProv,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.decisions.systemOne({
+        model: 'd1',
+        state: 's',
+        questions: { ok: { type: 'noul' } },
+        provider: conflictProv,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.rerank.create({
+        model: 'r1',
+        query: 'q',
+        documents: ['a'],
+        provider: conflictProv,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.videos.create({ model: 'v1', prompt: 'sunset', provider: conflictProv }),
+    ).rejects.toThrow();
+    await expect(
+      client.images.edit({
+        model: 'img-1',
+        images: [{ image_url: 'data:image/png;base64,AAEC' }],
+        provider: conflictProv,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      client.responses.compact({ model: 'm1', input: 'hello', provider: conflictProv }),
+    ).rejects.toThrow();
+
     await client.search.create({
       query: 'melara',
       includeDomains: ['example.com'],
@@ -529,6 +816,47 @@ describe('Wave 2 TypeScript SDK gateway parity', () => {
     expect(ProviderPreferences$outboundSchema.parse({ zdr: true })).toEqual({
       zdr: true,
     });
+    expect(
+      ProviderPreferences$outboundSchema.parse({
+        zdr: 'verified',
+        verifiedZdr: true,
+      }),
+    ).toEqual({
+      zdr: 'verified',
+      verified_zdr: true,
+    });
+    expect(
+      ProviderPreferences$outboundSchema.parse({ verified_zdr: true }),
+    ).toEqual({
+      verified_zdr: true,
+    });
+    expect(
+      ProviderPreferences$outboundSchema.parse({
+        verifiedZdr: true,
+        verified_zdr: true,
+      }),
+    ).toEqual({
+      verified_zdr: true,
+    });
+    expect(() =>
+      ProviderPreferences$outboundSchema.parse({
+        verifiedZdr: true,
+        verified_zdr: false,
+      }),
+    ).toThrow();
+    expect(ProviderPreferences$outboundSchema.parse({ zdr: null })).toEqual({});
+    expect(() =>
+      ProviderPreferences$outboundSchema.parse({ verifiedZdr: null as never }),
+    ).toThrow();
+    expect(() =>
+      ProviderPreferences$outboundSchema.parse({ zdr: 'true' as never }),
+    ).toThrow();
+    expect(() =>
+      ProviderPreferences$outboundSchema.parse({ zdr: 'invalid' as never }),
+    ).toThrow();
+    expect(() =>
+      ProviderPreferences$outboundSchema.parse({ verifiedZdr: 'true' as never }),
+    ).toThrow();
     expect(ImageGenerationResponse$inboundSchema.parse({
       created: 1,
       expires_at: 1999999999,

@@ -1,4 +1,5 @@
 import * as z from "zod/v4";
+import { en } from "../locales/en.js";
 import { remap as remap$ } from "../lib/primitives.js";
 import * as openEnums from "../types/enums.js";
 import { OpenEnum } from "../types/enums.js";
@@ -108,8 +109,12 @@ export type ProviderPreferences = {
    * Whether to filter providers to only those that support the parameters you've provided. If this setting is omitted or set to false, then providers will receive only the parameters they support, and ignore the rest.
    */
   requireParameters?: boolean | null | undefined;
-  /** Restrict routing to ZDR endpoints. */
-  zdr?: boolean | null | undefined;
+  /** Restrict routing to verified ZDR endpoints. */
+  verifiedZdr?: boolean | undefined;
+  /** Snake_case alias for `verifiedZdr`. */
+  verified_zdr?: boolean | undefined;
+  /** Restrict routing to ZDR endpoints, or `"verified"` for verified ZDR endpoints only. */
+  zdr?: boolean | "verified" | null | undefined;
 };
 
 /** @internal */
@@ -149,7 +154,8 @@ export type ProviderPreferences$Outbound = {
   preferred_min_throughput?: PreferredMinThroughput$Outbound | null | undefined;
   quantizations?: Array<string> | null | undefined;
   require_parameters?: boolean | null | undefined;
-  zdr?: boolean | null | undefined;
+  verified_zdr?: boolean | undefined;
+  zdr?: boolean | "verified" | undefined;
 };
 
 /** @internal */
@@ -167,9 +173,24 @@ export const ProviderPreferences$outboundSchema: z.ZodType<
     .optional(),
   quantizations: z.nullable(z.array(Quantization$outboundSchema)).optional(),
   requireParameters: z.nullable(z.boolean()).optional(),
-  zdr: z.nullable(z.boolean()).optional(),
+  verifiedZdr: z.boolean().optional(),
+  verified_zdr: z.boolean().optional(),
+  zdr: z.nullable(z.union([z.boolean(), z.literal("verified")])).optional(),
+}).superRefine((v, ctx) => {
+  if (
+    v.verifiedZdr !== undefined
+    && v.verified_zdr !== undefined
+    && v.verifiedZdr !== v.verified_zdr
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      message: en.inputValidationFailed,
+      path: ["verified_zdr"],
+    });
+  }
 }).transform((v) => {
-  return remap$(v, {
+  const { verifiedZdr, verified_zdr: verifiedZdrSnake, zdr, ...rest } = v;
+  const mapped = remap$(rest, {
     dataCollection: "data_collection",
     enforceDistillableText: "enforce_distillable_text",
     maxPrice: "max_price",
@@ -177,6 +198,16 @@ export const ProviderPreferences$outboundSchema: z.ZodType<
     preferredMinThroughput: "preferred_min_throughput",
     requireParameters: "require_parameters",
   });
+  const resolvedVerifiedZdr = verifiedZdrSnake !== undefined
+    ? verifiedZdrSnake
+    : verifiedZdr;
+  return {
+    ...mapped,
+    ...(resolvedVerifiedZdr !== undefined
+      ? { verified_zdr: resolvedVerifiedZdr }
+      : {}),
+    ...(zdr !== undefined && zdr !== null ? { zdr } : {}),
+  };
 });
 
 export function providerPreferencesToJSON(
